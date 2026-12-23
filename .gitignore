@@ -2,3 +2,11 @@
 repo/*
 !repo/README.md
 !repo/index.md
+
+# 工作区个人与本机配置
+/config/local.toml
+/artifacts/
+
+# Python 缓存
+__pycache__/
+*.pyc

@@ -1,0 +1,9 @@
+{
+  "decision": "approved",
+  "reviewer": "growdu",
+  "episode": "postgresql/L01-main/L01-main-learning-path-01-build-and-codebase/short",
+  "source_revision": "434311738b6d8aaad1dd879df9060b88538eb4aefd74c160e300108ad7a8a5a9",
+  "script_revision": "3810ba91965c07b7166a421ab7b856dd44608c6305cf1931834dfa16821596bf",
+  "reviewed_at": "2026-12-23",
+  "note": "作者确认继续配音与视频制作（2026-12-23）。本轮把口播从 12 句 / 415 字收到 10 句 / 268 字，对齐短档硬口径（10 句 / 230~280 字 / ≤60 s，见 publish/publishkit/topics.py 与 publish/spec/09-长视频三档.md），内容仍逐句取自母稿。"
+}

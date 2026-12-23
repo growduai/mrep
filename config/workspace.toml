@@ -1,0 +1,25 @@
+[repos]
+aik = "../repo/aik"
+aim = "../repo/aim"
+aid = "../repo/aid"
+aiv = "../repo/aiv"
+aiu = "../repo/aiu"
+
+[content]
+id = "blog"
+root = "../repo/blog"
+docs = "docs"
+knowledge = "data/knowledge"
+
+[person]
+model = "../repo/aim/models/growdu/model.json"
+
+[outputs]
+root = "../artifacts"
+
+[dependencies]
+node = "../artifacts/node_modules"
+python = "../artifacts/python"
+
+[fonts]
+candidates = ["PingFang SC", "Noto Sans CJK SC", "Heiti SC"]

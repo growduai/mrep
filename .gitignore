@@ -1,0 +1,4 @@
+# 子仓库本体不入库：repo/ 下只保留索引与说明文档
+repo/*
+!repo/README.md
+!repo/index.md

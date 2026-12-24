@@ -76,6 +76,33 @@ jobs:
         if: github.event.repository.private
         with:
           name: native-${{ matrix.os }}-${{ github.run_id }}
+          overwrite: true
           path: artifacts/native/
+          if-no-files-found: error
+          retention-days: 7
+
+  inventory:
+    needs: native
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*-${{ github.run_id }}
+          path: artifacts/verified
+      - name: Verify both platforms and assemble inventory
+        run: |
+          python3 -m ci.check_native --inventory artifacts/verified/*/*.tar.gz > artifacts/native-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/native-inventory.json
           if-no-files-found: error
           retention-days: 7

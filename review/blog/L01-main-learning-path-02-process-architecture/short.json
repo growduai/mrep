@@ -1,0 +1,9 @@
+{
+  "decision": "approved",
+  "reviewer": "growdu",
+  "episode": "postgresql/L01-main/L01-main-learning-path-02-process-architecture/short",
+  "source_revision": "84ea8fbf40b0d318a8d718529ec89e92d38a105b0f2a7a9cff0090344431f0e3",
+  "script_revision": "f7052a941ddda45f9a7ec1dd7d0b1e01bf9ac22277d777bc83596b90a8a12180",
+  "reviewed_at": "2026-12-24",
+  "note": "作者确认口播稿并同意继续配音与视频制作（2026-12-24）。本轮是 L01 第二期《进程架构与生命周期》，10 句 / 275 字，对齐短档硬口径（10 句 / 230~280 字，见 publish/publishkit/topics.py）。逐句出处见 review/2026-12-24-进程架构与生命周期.md 与 repo/aiv/script/选题库.md 的「数字与出处」表。"
+}

@@ -10,8 +10,12 @@ class PreviewTests(unittest.TestCase):
         self.task = p.tomllib.loads((p.CONFIG / "postgresql.toml").read_text())
 
     def test_wrong_person(self):
-        with self.assertRaisesRegex(ValueError, "人物不匹配"):
-            p.preview(self.cfg, dict(self.task, person="unknown"))
+        with tempfile.TemporaryDirectory() as tmp:
+            identity = p.Path(tmp) / "identity.json"
+            p.write(identity, dict(user="example", person="example"))
+            self.cfg["user"] = dict(identity=identity)
+            with self.assertRaisesRegex(ValueError, "人物不匹配"):
+                p.preview(self.cfg, dict(self.task, person="unknown"))
 
     def test_wrong_document(self):
         with self.assertRaisesRegex(ValueError, "请移除固定"):
@@ -80,7 +84,7 @@ class PreviewTests(unittest.TestCase):
                     dict(id=sid+"2", order=10), dict(id=sid+"1", order=0)])
                 p.write(base / "documents" / name, data)
             def ids(**options):
-                return [r["id"] for r in p.pending(content, dict(collection="c", **options))]
+                return [r["id"] for r in p.pending(dict(self.cfg, content=content), dict(collection="c", **options))]
             self.assertEqual(ids(), ["Z1", "Z2", "A1", "A2"])
             self.assertEqual(ids(after="Z2"), ["A1", "A2"])
             self.assertEqual(ids(after="A2"), [])
@@ -92,7 +96,88 @@ class PreviewTests(unittest.TestCase):
                 ids()
 
     def test_first_post_and_slug(self):
-        row, source, docs, _ = p.select(self.cfg["content"], self.task)
+        row, source, docs, _ = p.select(self.cfg, self.task)
         self.assertEqual((row["series"], row["order"]), ("L01", 0))
         self.assertEqual(p.post_slug(source.relative_to(docs)).name, "01-build-and-codebase")
         self.assertEqual(p.post_slug(p.Path("x/index.md")), p.Path("x"))
+
+    def test_workspace_switch_and_resume(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = p.Path(tmp).resolve()
+            shared = base / "workspace.toml"
+            shared.write_text("""[content]
+id = "school"
+root = "old"
+[workflow]
+task = "course.toml"
+progress = "state.toml"
+reviews = "checks"
+""")
+            (base / "local.toml").write_text('[content]\nroot = "教学 资料"')
+            (base / "course.toml").write_text('collection="math"\nvariant="short"')
+            (base / "state.toml").write_text('[school.math.short]\nafter="lesson1"')
+            cfg = p.settings(shared)
+            self.assertEqual(cfg["content"]["root"], base / "教学 资料")
+            self.assertEqual(p.load_task(cfg)["after"], "lesson1")
+            self.assertEqual(p.review_path(cfg, "lesson2", "short"),
+                             base / "checks/school/lesson2/short.json")
+            for collection, variant in [("math", "long"), ("music", "short")]:
+                (base / "other.toml").write_text(f'collection="{collection}"\nvariant="{variant}"')
+                self.assertNotIn("after", p.load_task(cfg, base / "other.toml"))
+            cfg["content"]["id"] = "other"
+            self.assertNotIn("after", p.load_task(cfg))
+            (base / "local.toml").write_text('[workflow]\nprogres="oops"')
+            with self.assertRaisesRegex(ValueError, "local.toml.*progres"):
+                p.settings(shared)
+
+    def test_plan_without_media(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            base = p.Path(tmp)
+            cfg = dict(self.cfg, repos=dict(self.cfg["repos"], aiv=base), outputs={"root": base / "out"})
+            with patch.object(p, "run", side_effect=AssertionError("启动了外部命令")):
+                report = p.plan(cfg, dict(self.task, include_video=True))
+            self.assertEqual(report["article"], "母稿可读")
+            self.assertIn("缺少视频资料目录", report["review"])
+            self.assertEqual(list(base.iterdir()), [])
+
+    def test_text_only_does_not_scan_media(self):
+        from unittest.mock import patch
+        with patch.object(p, "find_episode", side_effect=AssertionError("扫描视频目录")):
+            report = p.plan(self.cfg, dict(self.task, include_video=False))
+        self.assertEqual(report["video"], "任务未启用视频")
+
+    def test_person_profiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for user in ("alice", "bob"):
+                folder = p.Path(tmp).resolve() / user
+                folder.mkdir()
+                identity = folder / "identity.json"
+                p.write(identity, dict(user=user, person=user, model="model.json"))
+                cfg = dict(user=dict(identity=identity))
+                p.write(folder / "model.json", dict(person=user, voice=dict(voice_id=user),
+                        assets=dict(avatar="image.png", mascot="image.png")))
+                with self.assertRaisesRegex(ValueError, "缺少形象"):
+                    p.bind_person(cfg, media=True)
+                (folder / "image.png").write_bytes(b"fixture")
+                bound = p.bind_person(cfg, media=True)
+                self.assertEqual(bound["person"]["model"], folder / "model.json")
+                self.assertEqual(p.read(bound["person"]["model"])["voice"]["voice_id"], user)
+
+    def test_voice_settings_are_user_scoped(self):
+        from ci.tts_probe import env_for
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            base = p.Path(tmp).resolve()
+            path = base / "tts.toml"
+            path.write_text('[minimax]\ncredential="TEST_KEY"')
+            cfg = dict(user=dict(identity=base / "identity.json", tts_config=path),
+                       person=dict(model=base / "model.json"))
+            with patch.dict("os.environ", AIV_TTS_ENDPOINT="stale", AIV_TTS_CREDENTIAL="old"):
+                env = env_for(cfg)
+            self.assertEqual(env["AIV_TTS_CONFIG"], str(path))
+            self.assertNotIn("AIV_TTS_ENDPOINT", env)
+            self.assertNotIn("AIV_TTS_CREDENTIAL", env)
+            cfg["user"]["tts_config"] = base.parent / "tts.toml"
+            with self.assertRaises(ValueError):
+                env_for(cfg)

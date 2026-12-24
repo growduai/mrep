@@ -4,7 +4,7 @@
 
 当前先用 `blog` 跑通站点、图文、视频和发布流程。母稿和知识树由 `blog` 提供。后续再把验证过的通用能力提取到 `aik`。内核位置与内容来源分别配置，安装了 `aik` 也不能自动切换母稿来源。
 
-[本地预览入口](../ci/preview.py)已读取 [workspace.toml](workspace.toml) 和同级可选 local.toml。[运行样例](postgresql.toml)指定合集、人物校验值、视频档位及图文节数。各仓独立运行时仍沿用原入口。详见[联调报告](../test/002-blog单篇联调.md)。
+[本地预览入口](../ci/preview.py)已读取 [workspace.toml](workspace.toml) 和同级可选 local.toml。[运行样例](postgresql.toml)指定合集、视频档位及图文节数。各仓独立运行时仍沿用原入口。详见[联调报告](../test/002-blog单篇联调.md)。
 
 ## 哪些值放在哪里
 
@@ -36,8 +36,8 @@ root = "../repo/blog"
 docs = "docs"
 knowledge = "data/knowledge"
 
-[person]
-model = "../repo/aim/models/growdu/model.json"
+[user]
+identity = "../users/default/identity.json"
 
 [outputs]
 root = "../artifacts/blog"
@@ -46,7 +46,7 @@ root = "../artifacts/blog"
 1. 启动方从工作区根定位 `config/workspace.toml`，也可显式指定配置文件。独立启动子仓时由调用方传入配置位置，模块不猜父目录层数。
 2. 共享配置随仓提交，使用相对路径。同目录的 `local.toml` 可选，只在本机使用，允许绝对路径。按完整键名覆盖，未指定的键保持原值，数组整体替换。
 3. 路径相对于配置文件所在目录解析，唯有 `content.docs` 和 `content.knowledge` 相对于合并后的 `content.root` 解析。禁止依赖进程当前目录。运行时可以把解析后的绝对路径传给旧模块。
-4. 例如移动 blog 仓只改 `content.root`。切换作者时改 `person.model` 并核对发布账号。切换实例时同步调整实例 ID 和产物目录，避免混用旧产物。
+4. 例如移动 blog 仓只改 `content.root`。切换作者时改 `user.identity` 并核对发布账号。切换实例时同步调整实例 ID 和产物目录，避免混用旧产物。
 
 ## 模块如何交接
 
@@ -56,7 +56,7 @@ root = "../artifacts/blog"
 | --- | --- | --- |
 | blog | `docs/`、`data/knowledge/` | 提供当前实例的母稿与知识树 |
 | aik | `spec/`、`rules/` | 按需从 `repos.aik` 读取通用规范 |
-| aim | 人物目录下的 `model.json` | 下游统一通过 `person.model` 选择模型 |
+| aim | 人物目录下的 `model.json` | 下游统一通过 `user.identity` 选择模型 |
 | aid | [config.json](../repo/aid/config.json) | 将解析后的母稿、知识树和可选模型映射到 `docs`、`knowledge`、`model`。现有读取器只认该文件 |
 | aiv | [aik.toml](../repo/aiv/aik.toml)、[video/config.toml](../repo/aiv/video/config.toml) | 过渡期可通过 `AIK_DOCS`、`AIM_MODEL` 传入母稿目录和模型文件 |
 | aiu | [blog.toml](../repo/aiu/blog.toml) | 过渡期通过 `BLOG_ROOT` 传入实例根目录。现有读取器要求其下有 `docs/` 和 `data/knowledge/` |
@@ -74,4 +74,49 @@ root = "../artifacts/blog"
 
 ## 按合集选稿
 
-`python3 ci/preview.py --queue` 输出剩余文档。任务只指定 `collection`，默认从首篇开始。已完成某篇后可用 `after` 填写上次完成的文档 ID，从下一篇继续。此进度由操作者显式维护，预览、退稿和失败均不自动推进。任务不再接受固定的 `series`、`document` 或 `episode`。
+`python3 ci/preview.py --queue` 输出剩余文档。按任务指定的合集和档位读取进度，无记录时从首篇开始。此进度由操作者显式维护，预览、退稿和失败均不自动推进。任务不再接受固定的 `series`、`document` 或 `episode`。
+
+## 流程入口与进度
+
+`python3 ci/preview.py --plan` 只读检查当前母稿、站点布局、人物及已启用的视频审校状态。它不构建产物，也不校验所有外部工具是否已安装。
+
+| 配置 | 类型与用途 |
+| --- | --- |
+| `workflow.task` | 工作区相对路径，默认任务文件。命令行 `--task` 优先 |
+| `workflow.progress` | 可选路径。指定时文件必须存在。按实例、合集、档位读取上次完成的文档 ID，见 [progress.toml](progress.toml) |
+| `workflow.reviews` | 视频分支需要的审校根目录，记录路径为 `实例/文档/档位.json` |
+| `include_video` | 任务布尔值。省略时兼容完整预览。当前 PostgreSQL 任务设为 false，仅构建站点和头条图文 |
+
+三个工作区路径均相对配置文件目录。任务中的显式 `after` 优先于进度文件，临时回放请使用独立任务文件。单独预览图文不会推进视频进度。切换作者时，任务可省略 `person`，显式填写时必须与模型一致。独立账号可通过 `local.toml` 指向不同任务、审校和进度文件。
+
+## 用户绑定
+
+在本机 `config/local.toml` 的 `[user]` 中指定 `identity`。使用[样例](identity.example.json)创建自己的文件。用户目录和本机配置已加入工作区忽略列表。目录可放在工作区之外。
+
+- `user` 是用户标识，`person` 是模型标识，两者可不同。用户和账号别名使用小写字母、数字、下划线或短横线，以字母或数字开头。
+- `model` 相对身份文件解析。模型遵循 aim 的 model.json 格式，`voice.voice_id`、pitch、speed 和 emotion 控制声音。assets 下的 avatar、mascot 等图片路径相对模型目录解析。模型目录连同素材由用户维护。
+- `accounts` 以平台为键，值为本地账号别名。不要存储密码、令牌或 Cookie。使用 aiu 时在子命令之前传 `--identity <身份文件>`，例如在 automation 下运行 `python3 -m browser.cli --identity /path/to/identity.json doctor --platform bilibili`。该模式在身份文件旁按 sessions/用户/平台/账号隔离浏览器目录，不能同时指定 --profile 或 --cdp。别名不证明网页实际登录身份，发布前仍需核对。省略 --identity 时独立命令沿用旧行为。
+- 预览输出按用户、内容实例分目录。选稿和只读队列无需提供模型。审校与制作进度仍按内容实例共享，需独立时覆盖 workflow.reviews 和 workflow.progress。
+
+### 模型、配音服务与发布身份
+
+- 运行 `python3 repo/aim/scripts/build_model.py --identity <身份文件> --check` 校验用户模型。生成时使用 `--from <草稿>`，去掉 `--check`。已有模型与当前人物不符时拒绝写入。
+- `tts_config` 指向身份目录内的服务配置。可从 `repo/aiv/video/voice/tts.toml` 复制模板，按用户设置服务和凭据引用。音色探针忽略继承的 AIV_TTS_* 配置，`--lock` 仅更新用户文件。不同用户应使用不同凭据引用名。
+- 模型的 brand.site 表示画面上的品牌。文章链接使用站点配置 url，打包时传给 aiu 的 AIU_SITE_BASE。独立运行可在 aiu 的 blog.toml 设置 blog.site_base。
+- 启用身份文件后，上传前按 account_checks 中的平台配置打开 HTTPS 账号页，要求可见元素的文字与 expected 一致。url、selector、expected 三项都要提供。模板中的选择器仅作示意，实际配置应选稳定的账号 ID。未配置、账号不符、跳到其他域名时停止。doctor 和 probe 可在尚未配置核对项时使用。
+
+### 内容输入
+
+`content.adapter` 选择输入方式，默认保留 hexo。此时 `content.site_base = "auto"` 从实例的 _config.yml 读取来源地址。使用普通 Markdown 时，可在 local.toml 覆盖以下字段。
+
+```toml
+[content]
+id = "school"
+adapter = "markdown"
+root = "../users/demo/course"
+docs = "lessons"
+knowledge = "catalog"
+site_base = "https://school.example"
+```
+
+Markdown 模式从知识目录选稿，按原文与目录标题准备图文输入，跳过站点构建。任务需设置对应合集和 `include_video = false`。当前图文输出仍要求来源链接、人物模型和 aid。清单只登记实际生成的产物，未构建站点时没有 page 字段。此入口待联调。

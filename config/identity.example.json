@@ -1,0 +1,19 @@
+{
+  "user": "demo",
+  "person": "presenter",
+  "model": "model/model.json",
+  "accounts": {
+    "channels": "demo",
+    "bilibili": "demo",
+    "douyin": "demo",
+    "toutiao": "demo"
+  },
+  "tts_config": "tts.toml",
+  "account_checks": {
+    "bilibili": {
+      "url": "https://member.bilibili.com/",
+      "selector": "[data-example-account-id]",
+      "expected": "example-user-id"
+    }
+  }
+}

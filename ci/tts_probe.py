@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from preview import CONFIG, settings  # noqa: E402
+from workspace import CONFIG, settings, bind_person, voice_config  # noqa: E402
 
 #: 直连 T2A v2 目前可选的模型。**顺序不代表推荐**，实测后才知道哪个对得上。
 DEFAULT_MODELS = [
@@ -66,7 +66,8 @@ def char_count(text: str) -> int:
 
 
 def env_for(cfg: dict) -> dict:
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AIV_TTS_")}
+    env["AIV_TTS_CONFIG"] = str(voice_config(cfg))
     env["AIM_MODEL"] = str(cfg["person"]["model"])
     deps = cfg.get("dependencies", {}).get("python")
     if deps:
@@ -228,13 +229,13 @@ def main() -> int:
     parser.add_argument("--force", action="store_true", help="超出容差也锁")
     args = parser.parse_args()
 
-    cfg = settings(args.config.resolve())
+    cfg = bind_person(settings(args.config.resolve()), media=True)
     ref = args.ref.expanduser().resolve()
     if not ref.is_file():
         raise SystemExit(f"参照旁白不存在：{ref}")
     text = spoken_text(ref, args.text_file)
     models = [m.strip() for m in args.models.split(",") if m.strip()]
-    outdir = args.out or (cfg["outputs"]["root"] / "tts-probe"
+    outdir = args.out or (cfg["outputs"]["root"] / cfg["user"]["id"] / "tts-probe"
                           / time.strftime("%Y%m%d-%H%M%S"))
 
     emotion = model_emotion(cfg)
@@ -266,7 +267,7 @@ def main() -> int:
         if problems and not args.force:
             print("不锁。要锁就加 --force，并先人工听一遍。")
             return 1
-        tts_toml = cfg["repos"]["aiv"] / "video/voice/tts.toml"
+        tts_toml = voice_config(cfg)
         dropped = emotion if best["emotion"] == "" else None
         lock(tts_toml, best["model"], dropped)
         print(f"已写回 {tts_toml}：[minimax].model = \"{best['model']}\"")

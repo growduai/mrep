@@ -6,13 +6,15 @@ aiv = "../repo/aiv"
 aiu = "../repo/aiu"
 
 [content]
+adapter = "hexo"
+site_base = "auto"
 id = "blog"
 root = "../repo/blog"
 docs = "docs"
 knowledge = "data/knowledge"
 
-[person]
-model = "../repo/aim/models/growdu/model.json"
+[user]
+identity = "../users/default/identity.json"
 
 [outputs]
 root = "../artifacts"
@@ -23,3 +25,8 @@ python = "../artifacts/python"
 
 [fonts]
 candidates = ["PingFang SC", "Noto Sans CJK SC", "Heiti SC"]
+
+[workflow]
+task = "postgresql.toml"
+progress = "progress.toml"
+reviews = "../review"

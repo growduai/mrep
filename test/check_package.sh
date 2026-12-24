@@ -22,5 +22,7 @@ if [[ ${archive##*/} == aip-core-* ]]; then
     echo "PASS: core person revision persists with empty PATH and isolated HOME"
     exit 0
 fi
+CHECK_RENDER=1 bash "$base/check_script_native.sh" "$NATIVE_PACKAGE/bin/aip" "$NATIVE_PACKAGE/extensions/aiv/bin/aiv"
+echo "PASS: standalone video delivery without installing aik"
 bash "$base/check_script_native.sh" "$NATIVE_PACKAGE/bin/aip" \
     "$NATIVE_PACKAGE/extensions/aiv/bin/aiv" "$NATIVE_PACKAGE/extensions/aik/bin/aik"

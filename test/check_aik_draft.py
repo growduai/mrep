@@ -1,6 +1,7 @@
 """Run with paths to built aip and aik binaries. Uses only a disposable workspace."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -131,8 +132,9 @@ def check(aip, aik):
         deny_export(task, "Teacher", root / "pending.md")
         deny_export(first, "Other", root / "wrong.md")
         assert not (root / "pending.md").exists() and not (root / "wrong.md").exists()
+        (root / "docs").mkdir()
         for tid, name in [(first, "triangle"), (second, "square")]:
-            dest = root / f"{name}.md"
+            dest = root / "docs" / f"{name}.md"
             sid = cli("task", "show", tid)["steps"][0]["step_id"]
             staged = ws / "staging/tasks" / tid / sid / "out/draft.md"
             snapshot = staged.read_bytes()
@@ -142,11 +144,28 @@ def check(aip, aik):
             assert result["draft_sha256"] == hashlib.sha256(snapshot).hexdigest()
             assert dest.read_bytes() == snapshot.replace(b"draft: true\n", b"", 1)
             assert result["sha256"] == hashlib.sha256(dest.read_bytes()).hexdigest()
+            receipt = root / "receipt.json"
+            receipt.write_text(json.dumps({"ok": True, "data": result}))
+            cmd = [aik, "--knowledge", root / "knowledge", "--collection", "math",
+                   "--root", root, "--register", receipt]
+            entry = json.loads(subprocess.check_output(cmd))
+            assert entry["source"] == f"docs/{name}.md" and entry["status"] == "approved"
+            assert json.loads(subprocess.check_output(cmd)) == entry
+            master = dest.read_bytes()
             dest.write_bytes(b"local edits")
+            assert subprocess.run(cmd, capture_output=True).returncode
             deny_export(tid, "Teacher", dest)
             assert dest.read_bytes() == b"local edits"
-        print("Ordered acceptance and two isolated snapshot exports passed")
+            dest.write_bytes(master)
+        registered = json.loads(subprocess.check_output(
+            [aik, "--knowledge", root / "knowledge", "--collection", "math", "--queue"]))
+        assert [row["id"] for row in registered] == ["triangle", "square"]
+        assert all(row["status"] == "approved" for row in registered)
+        assert next_item() is None
+        print("Two registered master documents verified")
 
 
 if __name__ == "__main__":
+    # Only the test harness uses Python. Child commands cannot find external tools via PATH.
+    os.environ["PATH"] = ""
     check(*sys.argv[1:])

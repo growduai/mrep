@@ -8,7 +8,7 @@ M2 首轮调度验收已通过，正在实施 M3 的 aik 文档能力。以下�
 
 ## M3 进展
 
-aik 098c98a 已推送。Rust 命令按 series_order 和 order 排序，支持归档过滤及断点续选。3 项 Rust 集成测试、196 项 Python 回归和 10 组输出对照通过。下一步接入能力协议和草稿校验。整树及母稿路径检查暂用 Python。
+aik 098c98a 已推送。Rust 命令按 series_order 和 order 排序，支持归档过滤及断点续选。3 项 Rust 集成测试、196 项 Python 回归和 10 组输出对照通过。aik e2cf236 已支持 document.propose。使用 python3 test/check_aik_draft.py <aip路径> <aik路径> 验证本地正文转草稿及 ReviewRequired，测试脚本负责暂存输入。下一步由核心暂存输入并校验审核版本。整树及母稿路径检查暂用 Python。
 
 ## M0 / M1 进展
 

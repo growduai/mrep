@@ -44,6 +44,16 @@ if [[ -n ${3:-} ]]; then
     catalog --queue > "$tmp/queue.json"
     next_id() { core task next --person Teacher --queue "$tmp/queue.json" | jq -er .data.next.id; }
     [[ $(next_id) == a ]]
+    mkdir "$tmp/legacy-runs"
+    echo '{"after":"a","history":[]}' > "$tmp/legacy.json"
+    import_history() {
+        core workspace import-history --person Teacher --queue "$tmp/queue.json" \
+            --progress "$tmp/legacy.json" --runs "$tmp/legacy-runs" "$@"
+    }
+    import_history | jq -e '.data | .legacy_next=="b" and .current_next=="a" and .matches==false and .inserted==false' >/dev/null
+    snapshot=$(import_history --apply | jq -er '.data | select(.inserted and .live_progress_changed==false) | .snapshot_sha256')
+    [[ $(next_id) == a ]]
+    echo "PASS: legacy cursor mismatch does not advance live queue"
     digest=$(openssl dgst -sha256 -r "$tmp/doc.md" | cut -d' ' -f1)
     jq -n --slurpfile queue "$tmp/queue.json" --arg hash "$digest" '
         [{kind:"tool",name:"aik",content:({operation:"document.propose",document_queue:$queue[0],item_id:"a",
@@ -185,6 +195,10 @@ for attempt in 1 2; do
     core workspace restore "${snapshots[0]}" --yes >/dev/null
     [[ $(openssl dgst -sha256 -r "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash" | cut -d' ' -f1) == "$recording_hash" ]]
     core task show "$mixed" | jq -e --arg rev "$new_commit" '.data.person_revision==$rev and .data.state=="Failed"' >/dev/null
-    if [[ -n ${doc_task:-} ]]; then [[ $(next_id) == b ]]; fi
+    if [[ -n ${doc_task:-} ]]; then
+        import_history --apply | jq -e --arg hash "$snapshot" \
+            '.data | .snapshot_sha256==$hash and .inserted==false and .matches and .current_next=="b"' >/dev/null
+        [[ $(next_id) == b ]]
+    fi
 done
 echo "PASS: repeated restore preserves recording, task revision and queue"

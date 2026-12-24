@@ -1,0 +1,79 @@
+name: Native manual packages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: pins
+        env:
+          TOKEN: ${{ secrets.NATIVE_COMPONENTS_READ }}
+        run: |
+          test -n "$TOKEN" || { echo "::error::Missing NATIVE_COMPONENTS_READ"; exit 1; }
+          python - <<'PY'
+          import json, os, re
+          pins = json.load(open('package/native.json'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              for name in ('aip','aik','aiv'):
+                  if not re.fullmatch('[a-f0-9]{40}', pins[name]):
+                      raise ValueError(name)
+                  print(f'{name}={pins[name]}', file=out)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aip
+          ref: ${{ steps.pins.outputs.aip }}
+          path: repo/aip
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aik
+          ref: ${{ steps.pins.outputs.aik }}
+          path: repo/aik
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiv
+          ref: ${{ steps.pins.outputs.aiv }}
+          path: repo/aiv
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - name: Install render dependencies
+        run: |
+          python -m pip install Pillow fonttools
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg jq libdigest-sha-perl
+          else
+            brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+          fi
+      - name: Build and verify extracted binaries
+        run: |
+          rustup default stable
+          python ci/native_package.py
+          bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event.repository.private
+        with:
+          name: native-${{ matrix.os }}-${{ github.run_id }}
+          path: artifacts/native/
+          if-no-files-found: error
+          retention-days: 7

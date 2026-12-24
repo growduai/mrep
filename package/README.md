@@ -16,3 +16,9 @@
 ## 原生开发包
 
 在 macOS arm64 或 Linux x86_64 使用 Python 3.12 以上和 Rust 工具链，按 native.json 检出三个组件并保持干净。运行 `python3 ci/native_package.py` 在 artifacts/native 中生成两个手动包和 SHA-256 文件。运行 `bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz` 验证当前平台的单个标准包。测试需 jq、OpenSSL、Pillow、fontTools、FFmpeg 和 ffprobe。旧版出包入口保留。
+
+### GitHub Actions 手动构建
+
+在 main 分支运行 Native manual packages。工作流使用 package/native.json 的三个提交号，在 Ubuntu 24.04 x86_64 和 macOS 15 ARM64 构建并解压验收。需为 NATIVE_COMPONENTS_READ 配置仅可读取三个组件仓库内容的令牌。令牌仅用于检出，不写入组件 Git 配置。
+
+公开仓库仅运行验收。私有仓库上传开发包并保留七天。此工作流不创建标签或 Release，旧版 package.yml 仍处理原发布入口。

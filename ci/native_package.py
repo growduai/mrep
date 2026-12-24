@@ -36,7 +36,24 @@ def build(name, revision):
 def verify(archive, name, edition):
     with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(archive) as tar:
-            tar.extractall(tmp, filter="data")
+            if hasattr(tarfile, "data_filter"):
+                tar.extractall(tmp, filter="data")
+            else:
+                # Early Python 3.11 lacks extraction filters. Only unpack regular
+                # files under the expected root into this fresh directory.
+                for member in tar:
+                    path = Path(member.name)
+                    if path.parts[:1] != (name,) or ".." in path.parts:
+                        raise ValueError(member.name)
+                    if member.isdir():
+                        continue
+                    if not member.isfile():
+                        raise ValueError(member.name)
+                    target = Path(tmp) / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with tar.extractfile(member) as src, target.open("xb") as dst:
+                        shutil.copyfileobj(src, dst)
+                    target.chmod(member.mode & 0o755)
         root = Path(tmp) / name
         manifest = json.loads((root / "manifest.json").read_text())
         for rel, expected in manifest["files"].items():

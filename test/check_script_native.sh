@@ -109,6 +109,15 @@ if [[ -n ${3:-} ]]; then
     core task stage "$doc_task" "$doc_step" in/body.md "$tmp/doc.md" >/dev/null
     core task run "$doc_task" | jq -e '.data.state=="ReviewRequired"' >/dev/null
     [[ $(next_id) == a ]]
+    # Same display name and queue in two workspaces, with conflicting environment defaults.
+    database_user() { AIP_WORKSPACE="$tmp/ws" PATH='' "$app" --workspace "$tmp/database" --json "$@"; }
+    database_user workspace init --path "$tmp/database" >/dev/null
+    database_user person create --name Teacher --bio Database >/dev/null
+    database_user presentation configure Teacher --channel voice --provider local --model database >/dev/null
+    database_user person commit Teacher -m database >/dev/null
+    if database_user task show "$doc_task" >/dev/null 2>&1; then echo "foreign draft visible" >&2; exit 1; fi
+    if database_user task accept "$doc_task" >/dev/null 2>&1; then echo "foreign review accepted" >&2; exit 1; fi
+    core task show "$doc_task" | jq -e '.data.state=="ReviewRequired"' >/dev/null
     core task accept "$doc_task" >/dev/null
     core task export-master "$doc_task" --person Teacher --output "$tmp/docs/a.md" > "$tmp/receipt.json"
     catalog --root "$tmp" --register "$tmp/receipt.json" | jq -e '.id=="a" and .status=="approved"' >/dev/null
@@ -247,3 +256,11 @@ for attempt in 1 2; do
     fi
 done
 echo "PASS: repeated restore preserves recording, task revision and queue"
+
+if [[ -n ${doc_task:-} ]]; then
+    database_user presentation show Teacher | jq -e '.data | any(.channel=="voice" and .binding.model=="database")' >/dev/null
+    database_user task next --person Teacher --queue "$tmp/queue.json" | jq -e '.data.next.id=="a"' >/dev/null
+    AIP_WORKSPACE="$tmp/database" core presentation show Teacher | jq -e '.data | any(.channel=="voice" and .binding.model=="fixture")' >/dev/null
+    [[ $(next_id) == b ]]
+    echo "PASS: same-name workspace isolation for voice, draft, review and queue after restore"
+fi

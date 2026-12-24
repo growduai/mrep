@@ -175,6 +175,16 @@ mixed=$(create_task "$tmp/board.json" | jq -er .data.task_id)
 core task run "$mixed" | jq -e '.data.state=="Failed"' >/dev/null
 core task show "$mixed" | jq -e --arg rev "$new_commit" '.data.person_revision==$rev and (.data.stop_reason|contains("人物版本不一致"))' >/dev/null
 echo "PASS: pinned person revision and mixed-version rejection"
+core workspace backup --output "$tmp/snapshots" >/dev/null
 echo damaged > "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash"
 reject_recording
 echo "PASS: recording bound to approved text, person and voice"
+snapshots=("$tmp/snapshots"/*)
+[[ ${#snapshots[@]} == 1 && -d ${snapshots[0]} ]]
+for attempt in 1 2; do
+    core workspace restore "${snapshots[0]}" --yes >/dev/null
+    [[ $(openssl dgst -sha256 -r "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash" | cut -d' ' -f1) == "$recording_hash" ]]
+    core task show "$mixed" | jq -e --arg rev "$new_commit" '.data.person_revision==$rev and .data.state=="Failed"' >/dev/null
+    if [[ -n ${doc_task:-} ]]; then [[ $(next_id) == b ]]; fi
+done
+echo "PASS: repeated restore preserves recording, task revision and queue"

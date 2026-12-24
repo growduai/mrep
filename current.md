@@ -8,7 +8,7 @@ M2 首轮调度验收已通过，M3 已完成本地文档验收，正在实施 M
 
 ## M4 进展
 
-aiv ecdc3eb 支持 script.propose 顺序摘句，aip c515ed0 要求独立审核。test/check_script_native.sh 已在无 aik 工作区验证阻止跳审，待审核时不配音。下一步绑定审核快照、退回与录音输入。
+aiv ecdc3eb 支持 script.propose 顺序摘句，aip c515ed0 要求独立审核。test/check_script_native.sh 已在无 aik 工作区验证阻止跳审，待审核时不配音。aip 5068397 支持 script-review 退回、重提和已审快照读取。163 项 Rust 测试通过，临时口播用例覆盖旧摘要拒绝、来源变化、暂存区修改和完成后禁止退回。下一步接入录音与分镜。
 
 ## M3 进展
 

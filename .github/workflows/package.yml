@@ -8,10 +8,10 @@ on:
         options: [manual, release]
         default: manual
       version:
-        description: Release version (vX.Y.Z or prerelease)
+        description: Release version (v0.1.X or prerelease)
         type: string
   push:
-    tags: ['v*']
+    tags: ['v0.1.*']
     branches: [main]
     paths: ['package/release.txt']
 
@@ -29,6 +29,7 @@ jobs:
           persist-credentials: false
       - id: pick
         env:
+          CHANNEL: ${{ inputs.channel }}
           MANUAL_VERSION: ${{ inputs.version }}
         run: |
           set -eu
@@ -39,7 +40,12 @@ jobs:
             else
               version=$(cat package/release.txt)
             fi
-            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push || "$CHANNEL" == release || -n "$version" ]]; then
+            [[ "$version" =~ ^v0\.1\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || {
+              echo "::error::Legacy packaging only accepts v0.1.x versions"
+              exit 1
+            }
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 

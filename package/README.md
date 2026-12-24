@@ -21,4 +21,4 @@
 
 在 main 分支运行 Native manual packages。工作流使用 package/native.json 的三个提交号，在 Ubuntu 24.04 x86_64 和 macOS 15 ARM64 构建并解压验收。需为 NATIVE_COMPONENTS_READ 配置仅可读取三个组件仓库内容的令牌。令牌仅用于检出，不写入组件 Git 配置。
 
-公开仓库仅运行验收。私有仓库上传开发包并保留七天。此工作流不创建标签或 Release，旧版 package.yml 仍处理原发布入口。
+公开仓库仅运行验收。私有仓库上传开发包并保留七天。此工作流不创建标签或 Release，旧版 package.yml 仅处理 v0.1.x 标签及其预发布版本。手动开发构建可以留空版本号。请勿通过 package/release.txt 发布 v0.2.0。

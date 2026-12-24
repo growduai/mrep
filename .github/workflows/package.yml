@@ -1,0 +1,98 @@
+name: Package mrep
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Build channel
+        type: choice
+        options: [manual, release]
+        default: manual
+      version:
+        description: Release version (vX.Y.Z or prerelease)
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read component revisions
+        id: refs
+        run: |
+          python - <<'PY'
+          import json, os, re
+          refs = json.load(open('package/components.json'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for name in ('aip', 'aik', 'aiv'):
+                  if not re.fullmatch('[0-9a-f]{40}', refs[name]):
+                      raise ValueError(name)
+                  print(f'{name}={refs[name]}', file=output)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aip
+          ref: ${{ steps.refs.outputs.aip }}
+          path: repo/aip
+          persist-credentials: false
+      - run: python -m pip install PyYAML
+      - name: Build and verify
+        env:
+          CHANNEL: ${{ github.event_name == 'push' && 'release' || inputs.channel }}
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+        run: python ci/package.py "$CHANNEL" --version "$VERSION" --bundled
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mrep-${{ matrix.os }}-${{ github.run_id }}
+          path: artifacts/packages/
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mrep-*
+          path: incoming
+      - name: Verify both platforms and consolidate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          for target in linux-x86_64 darwin-arm64; do
+            dir=(incoming/*/release/"$GITHUB_REF_NAME"/"$target")
+            test "${#dir[@]}" = 1
+            (cd "${dir[0]}" && sha256sum --check SHA256SUMS)
+            cp "${dir[0]}/mrep-release-$GITHUB_REF_NAME-$target.tar.gz" dist/
+          done
+          cp "incoming/mrep-ubuntu-24.04-$GITHUB_RUN_ID/release/$GITHUB_REF_NAME/linux-x86_64/mrep-manual-$GITHUB_REF_NAME-docs.tar.gz" dist/
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS)
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "mrep $GITHUB_REF_NAME" "${flags[@]}" \
+            --notes "包含 Linux x86_64、macOS Apple Silicon 运行包、中文安装手册及 SHA-256 校验文件。请按包内 README.md 安装 Python 依赖并初始化独立工作区。"

@@ -123,7 +123,29 @@ def check(aip, aik):
         assert next_item() is None
         cli("person", "create", "--name", "Other", "--bio", "Fixture")
         assert next_item("Other") == queue[0]
-        print("Draft verification, ordered acceptance and person isolation passed")
+        def deny_export(tid, person, path):
+            result = subprocess.run([aip, "--workspace", ws, "--json", "task", "export-master",
+                                     tid, "--person", person, "--output", path], capture_output=True)
+            assert result.returncode, result
+
+        deny_export(task, "Teacher", root / "pending.md")
+        deny_export(first, "Other", root / "wrong.md")
+        assert not (root / "pending.md").exists() and not (root / "wrong.md").exists()
+        for tid, name in [(first, "triangle"), (second, "square")]:
+            dest = root / f"{name}.md"
+            sid = cli("task", "show", tid)["steps"][0]["step_id"]
+            staged = ws / "staging/tasks" / tid / sid / "out/draft.md"
+            snapshot = staged.read_bytes()
+            staged.write_bytes(b"unreviewed edit")
+            result = cli("task", "export-master", tid, "--person", "Teacher", "--output", dest)
+            assert result["item_id"] == name
+            assert result["draft_sha256"] == hashlib.sha256(snapshot).hexdigest()
+            assert dest.read_bytes() == snapshot.replace(b"draft: true\n", b"", 1)
+            assert result["sha256"] == hashlib.sha256(dest.read_bytes()).hexdigest()
+            dest.write_bytes(b"local edits")
+            deny_export(tid, "Teacher", dest)
+            assert dest.read_bytes() == b"local edits"
+        print("Ordered acceptance and two isolated snapshot exports passed")
 
 
 if __name__ == "__main__":

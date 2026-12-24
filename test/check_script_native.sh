@@ -29,6 +29,8 @@ printf '# 几何\n三角形有三条边。正方形有四条边。\n' > "$tmp/do
 if [[ -n ${3:-} ]]; then
     CHECK_RENDER=1
     core presentation configure Teacher --channel voice --provider local --model fixture >/dev/null
+    core model configure --id math --provider ollama --model geometry --endpoint http://127.0.0.1:1/v1 >/dev/null
+    core presentation configure Teacher --channel dialogue --provider math >/dev/null
     commit=$(core person commit Teacher -m fixture | jq -er .data.commit_id)
     mkdir -p "$tmp/aik/bin" "$tmp/knowledge/content/"{series,documents} "$tmp/docs"
     cp "$3" "$tmp/aik/bin/aik"
@@ -114,6 +116,16 @@ if [[ -n ${3:-} ]]; then
     database_user workspace init --path "$tmp/database" >/dev/null
     database_user person create --name Teacher --bio Database >/dev/null
     database_user presentation configure Teacher --channel voice --provider local --model database >/dev/null
+    database_user model configure --id database --provider ollama --model sql --endpoint http://127.0.0.1:1/v1 >/dev/null
+    database_user presentation configure Teacher --channel dialogue --provider database >/dev/null
+    check_model_scope() {
+        "$1" model list | jq -e --arg id "$2" '(.data | map(.id))==[$id]' >/dev/null
+        "$1" presentation show Teacher | jq -e --arg id "$2" '.data | any(.channel=="dialogue" and .binding.provider==$id)' >/dev/null
+        if "$1" model test "$3" > "$tmp/missing.json" 2>&1; then exit 1; fi
+        jq -e '.error.code=="E_CONFIG_MISSING"' "$tmp/missing.json" >/dev/null
+    }
+    check_model_scope database_user database math
+    AIP_WORKSPACE="$tmp/database" check_model_scope core math database
     database_user person commit Teacher -m database >/dev/null
     if database_user task show "$doc_task" >/dev/null 2>&1; then echo "foreign draft visible" >&2; exit 1; fi
     if database_user task accept "$doc_task" >/dev/null 2>&1; then echo "foreign review accepted" >&2; exit 1; fi
@@ -258,6 +270,9 @@ done
 echo "PASS: repeated restore preserves recording, task revision and queue"
 
 if [[ -n ${doc_task:-} ]]; then
+    check_model_scope database_user database math
+    AIP_WORKSPACE="$tmp/database" check_model_scope core math database
+    echo "PASS: workspace-specific dialogue profiles before and after restore"
     database_user presentation show Teacher | jq -e '.data | any(.channel=="voice" and .binding.model=="database")' >/dev/null
     database_user task next --person Teacher --queue "$tmp/queue.json" | jq -e '.data.next.id=="a"' >/dev/null
     AIP_WORKSPACE="$tmp/database" core presentation show Teacher | jq -e '.data | any(.channel=="voice" and .binding.model=="fixture")' >/dev/null

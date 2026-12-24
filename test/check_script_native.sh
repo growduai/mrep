@@ -76,6 +76,28 @@ if [[ -n ${3:-} ]]; then
     import_history | jq -e '.data | .events==1 and .scope==["demo","fixture","test",false] and .inserted==false' >/dev/null
     snapshot=$(import_history --apply | jq -er '.data | select(.inserted and .live_progress_changed==false) | .snapshot_sha256')
     [[ $(next_id) == a ]]
+    # Simulate a separate legacy video queue with a completed rollback.
+    cp "$tmp/legacy.json" "$tmp/article-progress.json"
+    cp -R "$run_dir" "$tmp/article-run"
+    echo 'video checksum fixture' > "$run_dir/video.mp4"
+    jq --arg digest "$(legacy_digest video.mp4)" '
+        .task.include_video=true | .stages+=["video"] | .video="video.mp4" |
+        .checksums["video.mp4"]=$digest' "$tmp/article-run/manifest.json" > "$run_dir/manifest.json"
+    revision=$(legacy_digest manifest.json)
+    jq --arg revision "$revision" '
+        .history[0].revision=$revision | .after=null |
+        .history+=[{action:"rollback",run_id:"fixture",before:"a",after:null}]' \
+        "$tmp/article-progress.json" > "$tmp/legacy.json"
+    jq --arg revision "$revision" '.[0].revision=$revision' "$tmp/reviews.json" > "$run_dir/product-reviews.json"
+    if import_history --apply >/dev/null 2>&1; then echo "accepted missing video review" >&2; exit 1; fi
+    jq '. + [(.[0] | .product="video")]' "$run_dir/product-reviews.json" > "$tmp/video-reviews.json"
+    mv "$tmp/video-reviews.json" "$run_dir/product-reviews.json"
+    import_history --apply | jq -e '.data | .inserted and .events==2 and .scope[3] and .matches and .legacy_next=="a"' >/dev/null
+    [[ $(next_id) == a ]]
+    mv "$run_dir" "$tmp/video-run"
+    mv "$tmp/article-run" "$run_dir"
+    mv "$tmp/article-progress.json" "$tmp/legacy.json"
+    echo "PASS: legacy video requires both reviews and respects rollback"
     echo "PASS: legacy cursor mismatch does not advance live queue"
     digest=$(openssl dgst -sha256 -r "$tmp/doc.md" | cut -d' ' -f1)
     jq -n --slurpfile queue "$tmp/queue.json" --arg hash "$digest" '

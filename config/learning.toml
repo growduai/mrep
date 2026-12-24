@@ -1,0 +1,5 @@
+collection = "postgresql"
+series = "L01"
+holdout = 3
+skill = "postgresql-writing"
+goal = "基于可追溯资料解释 PostgreSQL 内核，区分版本和适用条件，用读者可以验证的例子说明原理。"

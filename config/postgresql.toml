@@ -1,4 +1,3 @@
 collection = "postgresql"
 variant = "short"
-sections = 2
 include_video = false

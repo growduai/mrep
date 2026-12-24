@@ -1,4 +1,5 @@
 [repos]
+aip = "../repo/aip"
 aik = "../repo/aik"
 aim = "../repo/aim"
 aid = "../repo/aid"
@@ -30,3 +31,6 @@ candidates = ["PingFang SC", "Noto Sans CJK SC", "Heiti SC"]
 task = "postgresql.toml"
 progress = "progress.toml"
 reviews = "../review"
+
+[digital_person]
+cli = "../repo/aip/target/debug/aip"

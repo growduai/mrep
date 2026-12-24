@@ -1,14 +1,16 @@
 """Shared workspace and task resolution. No production side effects."""
 from pathlib import Path
 import tomllib
+import hashlib
 import json
 import re
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 PATHS = {
-    "repos": {"aik", "aim", "aid", "aiv", "aiu"},
+    "digital_person": {"cli"},
+    "repos": {"aip", "aik", "aim", "aid", "aiv", "aiu"},
     "content": {"root"}, "user": {"identity"}, "outputs": {"root"},
-    "dependencies": {"node", "python"}, "workflow": {"task", "progress", "reviews"},
+    "dependencies": {"node", "python"}, "workflow": {"task", "progress", "reviews", "episodes"},
 }
 FIELDS = {**PATHS, "content": {"id", "root", "docs", "knowledge", "adapter", "site_base"}, "fonts": {"candidates"}}
 
@@ -36,16 +38,43 @@ def settings(path):
     return cfg
 
 
+def production_model(directory, identity):
+    if "aip" not in identity:
+        return (directory / identity["model"]).resolve()
+    ref = identity["aip"]
+    key = ref.get("bundle", "")
+    if not re.fullmatch("[0-9a-f]{64}", key):
+        raise ValueError("未绑定数字人生产素材")
+    bundle = directory / "production" / key
+    manifest = json.loads((bundle / "manifest.json").read_text())
+    digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    if digest != key or any(manifest[k] != v for k, v in ref.items() if k != "bundle"):
+        raise ValueError("生产快照与数字人提交不匹配")
+    for name, expected in manifest["files"].items():
+        file = (bundle / name).resolve()
+        if not file.is_relative_to(bundle.resolve()):
+            raise ValueError("生产素材越界")
+        with file.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+                raise ValueError(f"生产素材校验失败 {name}")
+    return bundle / "model.json"
+
+
 def bind_person(cfg, expected=None, media=False):
     path = cfg["user"]["identity"]
     identity = json.loads(path.read_text(encoding="utf-8"))
-    for key in ("user", "person"):
+    for key in (("user", "person") if media or expected else ("user",)):
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", str(identity.get(key, ""))) or not isinstance(identity[key], str):
             raise ValueError(f"无效身份字段 {key}")
+    binding = {key: identity["aip"][key] for key in ("person_id", "person_revision", "tree_hash", "bundle")
+               if key in identity.get("aip", {})}
+    cfg = dict(cfg, creator=binding)
+    if not media and expected is None:
+        return dict(cfg, user=dict(cfg["user"], id=identity["user"]))
     person = identity["person"]
     if expected is not None and expected != person:
         raise ValueError("人物不匹配")
-    model = (path.parent / identity["model"]).resolve()
+    model = production_model(path.parent, identity)
     data = json.loads(model.read_text(encoding="utf-8"))
     if data.get("person") != person:
         raise ValueError("人物不匹配")
@@ -74,7 +103,19 @@ def voice_config(cfg):
     return path
 
 
-def load_task(cfg, explicit=None):
+def progress_path(cfg, task):
+    identity = cfg.get("user", {}).get("identity")
+    if not identity or not identity.is_file():
+        return None
+    user = json.loads(identity.read_text(encoding="utf-8"))["user"]
+    branch = "video" if task.get("include_video", True) else "article"
+    parts = (user, cfg["content"]["id"], task["collection"], task["variant"], branch)
+    if not all(isinstance(k, str) and re.fullmatch(r"[\w-]+", k) for k in parts):
+        raise ValueError("进度标识无效")
+    return identity.parent.joinpath("progress", *parts).with_suffix(".json")
+
+
+def load_task(cfg, explicit=None, *, managed=False):
     flow = cfg.get("workflow", {})
     path = explicit or flow.get("task")
     if not path:
@@ -90,7 +131,17 @@ def load_task(cfg, explicit=None):
         raise ValueError(f"{path} include_video 必须是布尔值")
     if "sections" in task and (type(task["sections"]) is not int or task["sections"] < 1):
         raise ValueError(f"{path} sections 必须是正整数")
-    if "after" not in task and "progress" in flow:
+    if "after" in task:
+        if managed:
+            raise ValueError("手动指定 after 的任务不能写入制作进度")
+        return task
+    progress = progress_path(cfg, task)
+    if progress and progress.is_file():
+        data = json.loads(progress.read_text(encoding="utf-8"))
+        if data["after"] is not None:
+            task["after"] = data["after"]
+        return task
+    if "progress" in flow:
         state = tomllib.loads(flow["progress"].read_text())
         for key in (cfg["content"]["id"], task["collection"], task["variant"]):
             state = state.get(key, {})

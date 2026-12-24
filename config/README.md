@@ -85,7 +85,7 @@ root = "../artifacts/blog"
 | `workflow.task` | 工作区相对路径，默认任务文件。命令行 `--task` 优先 |
 | `workflow.progress` | 可选路径。指定时文件必须存在。按实例、合集、档位读取上次完成的文档 ID，见 [progress.toml](progress.toml) |
 | `workflow.reviews` | 视频分支需要的审校根目录，记录路径为 `实例/文档/档位.json` |
-| `include_video` | 任务布尔值。省略时兼容完整预览。当前 PostgreSQL 任务设为 false，仅构建站点和头条图文 |
+| `include_video` | 任务布尔值。省略时启用通用视频。当前 PostgreSQL 任务设为 false，仅导出完整文档与附件 |
 
 三个工作区路径均相对配置文件目录。任务中的显式 `after` 优先于进度文件，临时回放请使用独立任务文件。单独预览图文不会推进视频进度。切换作者时，任务可省略 `person`，显式填写时必须与模型一致。独立账号可通过 `local.toml` 指向不同任务、审校和进度文件。
 
@@ -96,7 +96,7 @@ root = "../artifacts/blog"
 - `user` 是用户标识，`person` 是模型标识，两者可不同。用户和账号别名使用小写字母、数字、下划线或短横线，以字母或数字开头。
 - `model` 相对身份文件解析。模型遵循 aim 的 model.json 格式，`voice.voice_id`、pitch、speed 和 emotion 控制声音。assets 下的 avatar、mascot 等图片路径相对模型目录解析。模型目录连同素材由用户维护。
 - `accounts` 以平台为键，值为本地账号别名。不要存储密码、令牌或 Cookie。使用 aiu 时在子命令之前传 `--identity <身份文件>`，例如在 automation 下运行 `python3 -m browser.cli --identity /path/to/identity.json doctor --platform bilibili`。该模式在身份文件旁按 sessions/用户/平台/账号隔离浏览器目录，不能同时指定 --profile 或 --cdp。别名不证明网页实际登录身份，发布前仍需核对。省略 --identity 时独立命令沿用旧行为。
-- 预览输出按用户、内容实例分目录。选稿和只读队列无需提供模型。审校与制作进度仍按内容实例共享，需独立时覆盖 workflow.reviews 和 workflow.progress。
+- 预览输出按用户、内容实例分目录。选稿和只读队列无需提供模型。口播审校记录由 workflow.reviews 定位。制作进度由用户目录独立保存。
 
 ### 模型、配音服务与发布身份
 
@@ -119,4 +119,32 @@ knowledge = "catalog"
 site_base = "https://school.example"
 ```
 
-Markdown 模式从知识目录选稿，按原文与目录标题准备图文输入，跳过站点构建。任务需设置对应合集和 `include_video = false`。当前图文输出仍要求来源链接、人物模型和 aid。清单只登记实际生成的产物，未构建站点时没有 page 字段。此入口待联调。
+两种输入均可导出通用 Markdown 与附件，视频按任务启用。纯文档只需用户标识和内容实例，来源链接可选。旧 sections 参数不再截断母稿。平台适配单独运行，见[任务交接](../docs/006-任务与产物交接.md)。
+
+用户内容根可由 [aik 创作入口](../repo/aik/spec/10-用户工作空间与审稿.md) 初始化。Markdown 模式下对应 docs 和 data/knowledge。工作区读取已入库母稿，草稿审核与成品审核分别记录。
+
+## 从工作区发起创作
+
+`python3 ci/author.py help` 列出内核提供的创作命令。可用 `--config` 在子命令前选择工作区。创建内容时只读取 repos.aik 与 content 路径，无需人物或平台账号。请先将 content.root 配到独立的用户目录，使用 docs 和 data/knowledge 布局。初始化只接受空目录或新路径，现有内容库不会自动转换。
+
+```sh
+python3 ci/author.py init math basics --collection-title 数学 --series-title 基础
+python3 ci/author.py new math basics 01-fractions --title 分数
+python3 ci/author.py status math basics 01-fractions
+```
+
+正式入库后，使用 revise 开始修订，versions 查看历史。详见[审稿与修订](../repo/aik/spec/10-用户工作空间与审稿.md)。
+
+## 制作进度
+
+选稿依次采用任务指定的 after、用户本地进度、workflow.progress 中的初始位置。临时指定 after 的任务不写回。用户进度保存在身份文件同级的 progress/用户/实例/合集/档位/ 下，article.json 和 video.json 各自记录进度及历史。视频任务同时要求图文与视频审核通过，只更新视频分支。
+
+```sh
+python3 ci/progress.py status
+python3 ci/progress.py advance "$RUN"
+python3 ci/progress.py rollback --reason "重新制作上一期"
+```
+
+自定义 --config 与 --task 放在子命令之前。advance 仅接受当前队首文档、本用户、本任务且审核通过的运行。rollback 撤销本分支最近一次尚未撤销的推进，不删除成品或审核历史。初始进度不通过 rollback 修改。
+
+数字人主入口为 [aip 生产交接](../docs/007-数字人生产接口.md)。digital_person.cli 相对配置目录解析。身份文件有 aip 绑定时优先校验生产快照，不静默回退。

@@ -9,6 +9,56 @@ class PreviewTests(unittest.TestCase):
         self.cfg = p.settings(p.CONFIG / "workspace.toml")
         self.task = p.tomllib.loads((p.CONFIG / "postgresql.toml").read_text())
 
+    def test_cards_preserve_order_and_odd_tail(self):
+        key = "course/math/lesson/short"
+        cards = p.card_contract(key, "分数", "甲\n\n乙\n丙")
+        self.assertEqual(cards["episode"], key)
+        self.assertEqual([x["sentences"] for x in cards["segments"]], [[0, 1], [2]])
+        self.assertEqual([x["params"]["items"] for x in cards["segments"]], [["甲", "乙"], ["丙"]])
+        with self.assertRaises(ValueError):
+            p.card_contract(key, "分数", " ")
+
+    def test_voice_job_changes_with_voice_and_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model = p.Path(tmp) / "model.json"
+            script = p.Path(tmp) / "script.md"
+            cfg = dict(person=dict(id="teacher", model=model), creator={},
+                       content=dict(id="math"), user=dict(id="user"))
+            def job():
+                return p.voice_job(cfg, "a/b/c/short", "v1", script)
+            script.write_text("第一句")
+            p.write(model, dict(voice=dict(voice_id="one")))
+            original = job()
+            p.write(model, dict(voice=dict(voice_id="two")))
+            changed = job()
+            self.assertNotEqual(original, changed)
+            script.write_text("第二句")
+            self.assertNotEqual(changed, job())
+
+    def test_video_review_tracks_audio_and_cards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = p.Path(tmp)
+            model = root / "model.json"
+            p.write(model, {})
+            ep = root / "lesson"
+            ep.mkdir()
+            for name in ("口播稿.md", "narration.mp3", "narration.spoken.txt", "approval"):
+                (ep / name).write_text("fixture")
+            cfg = dict(workflow=dict(episodes=root), person=dict(model=model))
+            inputs = dict(cfg=cfg, task=dict(include_video=True), row={}, key="lesson",
+                          audio=ep, record=ep / "approval", cards=dict(title="数学"), url="")
+            report = dict(revision="1", audio="imported", storyboard="align", blockers=[])
+            signature, _ = p.production_signature(report, inputs)
+            p.write(root / "run.json", dict(signature=signature))
+            p.require_current_video(root, report, inputs)
+            inputs["cards"]["title"] = "物理"
+            with self.assertRaisesRegex(ValueError, "重新制作"):
+                p.require_current_video(root, report, inputs)
+            inputs["cards"]["title"] = "数学"
+            (ep / "narration.mp3").write_text("changed")
+            with self.assertRaisesRegex(ValueError, "重新制作"):
+                p.require_current_video(root, report, inputs)
+
     def test_wrong_person(self):
         with tempfile.TemporaryDirectory() as tmp:
             identity = p.Path(tmp) / "identity.json"

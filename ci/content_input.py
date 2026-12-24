@@ -10,18 +10,28 @@ class ContentInput:
     kind: str
     site_base: str
 
+    def source_url(self, row):
+        link = row.get("permalink")
+        if not link or not self.site_base:
+            return ""
+        if not isinstance(link, str) or not link.startswith("/") or link.startswith("//"):
+            raise ValueError("无效来源链接")
+        return self.site_base + link
+
 
 def resolve(content, docs, knowledge):
     root = content["root"]
     kind = content.get("adapter", "hexo")
     base = content.get("site_base", "auto")
-    if kind == "hexo":
-        if docs != root / "docs" or knowledge != root / "data/knowledge":
-            raise ValueError("Hexo 适配器要求 docs 和 data/knowledge 布局")
-        if base == "auto":
-            base = yaml.safe_load((root / "_config.yml").read_text(encoding="utf-8"))["url"]
-    elif kind != "markdown":
+    if kind not in ("markdown", "hexo"):
         raise ValueError(f"未知内容适配器 {kind}")
+    if base == "auto":
+        config = root / "_config.yml"
+        if kind != "hexo" or not config.is_file():
+            return ContentInput(kind, "")
+        base = yaml.safe_load(config.read_text(encoding="utf-8")).get("url", "")
+        if not base:
+            return ContentInput(kind, "")
     parsed = urlsplit(base)
     if (parsed.scheme not in {"https", "http"} or not parsed.hostname
             or parsed.username is not None or parsed.query or parsed.fragment):

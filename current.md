@@ -8,7 +8,7 @@ M2 首轮调度验收已通过，M3 已完成本地文档验收，正在实施 M
 
 ## M4 进展
 
-aiv ecdc3eb 支持 script.propose 顺序摘句，aip c515ed0 要求独立审核。test/check_script_native.sh 已在无 aik 工作区验证阻止跳审，待审核时不配音。aip 5068397 支持 script-review 退回、重提和已审快照读取。163 项 Rust 测试通过，临时口播用例覆盖旧摘要拒绝、来源变化、暂存区修改和完成后禁止退回。aip 0c20a09 支持 task recording，关联已审正文、人物与 voice 配置。163 项 Rust 回归及静音 WAV 夹具联调通过，验证缺录音、摘要错误、换音色、人物隔离与文件损坏。实际朗读内容与说话人仍需人工核对。下一步接入分镜。
+aiv ecdc3eb 支持 script.propose 顺序摘句，aip c515ed0 要求独立审核。test/check_script_native.sh 已在无 aik 工作区验证阻止跳审，待审核时不配音。aip 5068397 支持 script-review 退回、重提和已审快照读取。163 项 Rust 测试通过，临时口播用例覆盖旧摘要拒绝、来源变化、暂存区修改和完成后禁止退回。aip 0c20a09 支持 task recording，关联已审正文、人物与 voice 配置。163 项 Rust 回归及静音 WAV 夹具联调通过，验证缺录音、摘要错误、换音色、人物隔离与文件损坏。实际朗读内容与说话人仍需人工核对。aip edab8f0、aiv eb48e63 已支持 storyboard.plan，按已审版本和匹配录音生成估算字幕时间轴。163 项核心测试、2 项视频测试及跨仓验证通过。下一步接入渲染与字体检查。
 
 ## M3 进展
 

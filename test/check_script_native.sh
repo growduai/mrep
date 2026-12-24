@@ -72,6 +72,11 @@ voice_config changed
 reject_recording
 voice_config fixture
 recording_hash=$(recording | jq -er .data.recording_sha256)
+jq -n --arg parent "$task" '[{kind:"tool",name:"aiv",content:({operation:"storyboard.plan",script_task_id:$parent,options:{subtitle_chars:4},output_dir:"out"}|tojson)},{kind:"deliver"}]' > "$tmp/board.json"
+board=$(create_task "$tmp/board.json" | jq -er .data.task_id)
+core task run "$board" | jq -e '.data.state=="Completed"' >/dev/null
+jq -e --arg hash "$recording_hash" '.recording.recording_sha256==$hash and (.scenes|map(.subtitle)|join(""))=="正方形有四条边。" and .scenes[0].start_ms==0 and .scenes[-1].end_ms==10' "$tmp/ws/staging/tasks/$board/"*/out/storyboard.json >/dev/null
+echo "PASS: storyboard uses reviewed revision and spans recording"
 echo damaged > "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash"
 reject_recording
 echo "PASS: recording bound to approved text, person and voice"

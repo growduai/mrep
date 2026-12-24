@@ -51,6 +51,29 @@ if [[ -n ${3:-} ]]; then
             --progress "$tmp/legacy.json" --runs "$tmp/legacy-runs" "$@"
     }
     import_history | jq -e '.data | .legacy_next=="b" and .current_next=="a" and .matches==false and .inserted==false' >/dev/null
+    # Synthetic v0.1 article only. Never read or write a user's reviews.
+    run_dir="$tmp/legacy-runs/fixture"
+    mkdir "$run_dir"
+    echo '[]' > "$run_dir/catalog.json"
+    echo 'Fixture' > "$run_dir/article.md"
+    echo '{"run_id":"fixture","status":"local_preview"}' > "$run_dir/run.json"
+    legacy_digest() { openssl dgst -sha256 -r "$run_dir/$1" | cut -d' ' -f1; }
+    jq -n --arg article "$(legacy_digest article.md)" --arg catalog "$(legacy_digest catalog.json)" '
+        {schema_version:2,run_id:"fixture",user:"demo",instance:"fixture",status:"local_preview",
+         task:{collection:"math",document:"a",variant:"test",include_video:false},
+         stages:["article"],article:"article.md",checksums:{"article.md":$article,"catalog.json":$catalog}}' > "$run_dir/manifest.json"
+    revision=$(legacy_digest manifest.json)
+    jq -n --arg revision "$revision" '
+        {after:"a",history:[{action:"advance",before:null,after:"a",run_id:"fixture",revision:$revision}]}' > "$tmp/legacy.json"
+    jq -n --arg revision "$revision" '
+        [{product:"article",reviewer:"fixture",decision:"approved",revision:$revision}]' > "$tmp/reviews.json"
+    jq '. + [ (.[0] | .decision="returned") ]' "$tmp/reviews.json" > "$run_dir/product-reviews.json"
+    if import_history --apply >/dev/null 2>&1; then echo "accepted superseded review" >&2; exit 1; fi
+    cp "$tmp/reviews.json" "$run_dir/product-reviews.json"
+    echo changed > "$run_dir/article.md"
+    if import_history --apply >/dev/null 2>&1; then echo "accepted changed article" >&2; exit 1; fi
+    echo 'Fixture' > "$run_dir/article.md"
+    import_history | jq -e '.data | .events==1 and .scope==["demo","fixture","test",false] and .inserted==false' >/dev/null
     snapshot=$(import_history --apply | jq -er '.data | select(.inserted and .live_progress_changed==false) | .snapshot_sha256')
     [[ $(next_id) == a ]]
     echo "PASS: legacy cursor mismatch does not advance live queue"

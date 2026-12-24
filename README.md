@@ -1,5 +1,7 @@
 # mrep
 
+从 [统一制作入口](docs/008-统一制作入口.md) 开始。运行 `./mrep status` 查看队首和当前阶段。
+
 AI 时代的多仓库（multi-repo）协作工作区：用一组目录承载一个完整项目从需求到发布的完整流程，让人与 AI agent 在同一份上下文中协作。
 
 当前先用 blog 打通站点、图文与视频流程，再向 aik 提取通用能力。参见[需求索引](need/README.md)、[设计索引](docs/README.md)和[配置规则](config/README.md)。

@@ -63,6 +63,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=workspace.CONFIG / "workspace.toml")
     cmds = parser.add_subparsers(dest="action", required=True)
+    create = cmds.add_parser("create")
+    create.add_argument("--name", required=True)
+    create.add_argument("--bio", required=True)
+    create.add_argument("--source", type=Path)
     cmds.add_parser("migrate")
     pin = cmds.add_parser("pin")
     pin.add_argument("commit")
@@ -80,7 +84,19 @@ def main():
     identity = json.loads(path.read_text())
     folder = path.parent
     root = (folder / identity.get("aip", {}).get("workspace", "aip")).resolve()
-    if args.action == "migrate":
+    if args.action == "create":
+        if root.exists() or "aip" in identity or "model" in identity:
+            parser.error("已有数字人或人物模型，请使用现有绑定或 migrate")
+        if args.source and not args.source.is_file():
+            parser.error("缺少本地文档")
+        aip(cfg, root, "workspace", "init")
+        pid = aip(cfg, root, "person", "create", "--name", args.name, "--bio", args.bio)["person_id"]
+        identity["person"] = identity.get("person", identity["user"])
+        if args.source:
+            document = aip(cfg, root, "document", "draft", "--person", pid,
+                           "--name", args.source.stem, "--from", str(args.source.resolve()))
+        commit = aip(cfg, root, "person", "commit", pid, "-m", "初始化数字人")["commit_id"]
+    elif args.action == "migrate":
         if "aip" in identity or root.exists():
             parser.error("已有数字人工作区，不会覆盖")
         bound = workspace.bind_person(cfg, media=True)
@@ -122,12 +138,14 @@ def main():
     ref = aip(cfg, root, *command)
     if ref["person_id"] != pid or ref["person_revision"] != commit:
         raise ValueError("数字人版本不符")
-    if args.action in ("migrate", "pin"):
+    if args.action in ("create", "migrate", "pin"):
         ref["workspace"] = identity.get("aip", {}).get("workspace", "aip")
         if "model" in identity:
             ref["bundle"] = export_media(cfg, folder, identity, ref)
         identity["aip"] = ref
         workflow.save(path, identity)
+        if args.action == "create" and args.source:
+            ref = dict(ref, source_id=document["document_id"])
     elif args.action == "draft":
         if ref["document"]["id"] != args.source_id:
             raise ValueError("文档编号不符")

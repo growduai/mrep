@@ -1,7 +1,7 @@
 """Check native archives against release inputs without executing binaries."""
 import hashlib
 import json
-import sys
+import argparse
 import tarfile
 from pathlib import Path
 
@@ -9,7 +9,8 @@ from ci.native_package import ROOT, HOST, VERSION, digest
 
 
 def check(path):
-    if path.with_name(path.name + ".sha256").read_text() != f"{digest(path)}  {path.name}\n":
+    checksum = digest(path)
+    if path.with_name(path.name + ".sha256").read_text() != f"{checksum}  {path.name}\n":
         raise ValueError("archive checksum")
     pins = json.loads((ROOT / "package/native.json").read_text())
     files = {"bin/aip", "README.md"}
@@ -48,7 +49,27 @@ def check(path):
             raise ValueError("incomplete or inconsistent manifest")
 
 
+    return {"name": path.name, "sha256": checksum, "edition": edition, "host": host}
+
+
+def inventory(paths):
+    packages = [check(path) for path in paths]
+    required = {(edition, host) for edition in ("core", "standard") for host in HOST.values()}
+    if len(packages) != len(required) or {(p["edition"], p["host"]) for p in packages} != required:
+        raise ValueError("expected one core and one standard package per platform")
+    return {"version": VERSION, "channel": "manual",
+            "components": json.loads((ROOT / "package/native.json").read_text()),
+            "packages": sorted(packages, key=lambda p: p["name"])}
+
+
 if __name__ == "__main__":
-    for arg in sys.argv[1:]:
-        check(Path(arg))
-        print("Verified", Path(arg).name)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inventory", action="store_true", help="require all platforms and emit JSON")
+    parser.add_argument("archives", type=Path, nargs="+")
+    args = parser.parse_args()
+    if args.inventory:
+        print(json.dumps(inventory(args.archives), indent=2))
+    else:
+        for path in args.archives:
+            check(path)
+            print("Verified", path.name)

@@ -12,12 +12,39 @@ on:
         type: string
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['package/release.txt']
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: pick
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          version=$MANUAL_VERSION
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              version=$GITHUB_REF_NAME
+            else
+              version=$(cat package/release.txt)
+            fi
+            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   package:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'push' && format('refs/tags/{0}', needs.version.outputs.version) || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -53,7 +81,7 @@ jobs:
       - name: Build and verify
         env:
           CHANNEL: ${{ github.event_name == 'push' && 'release' || inputs.channel }}
-          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: python ci/package.py "$CHANNEL" --version "$VERSION" --bundled
       - uses: actions/upload-artifact@v4
         with:
@@ -62,8 +90,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: package
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [version, package]
+    if: github.event_name == 'push'
+    env:
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -79,12 +109,12 @@ jobs:
           set -euo pipefail
           mkdir dist
           for target in linux-x86_64 darwin-arm64; do
-            dir=(incoming/*/release/"$GITHUB_REF_NAME"/"$target")
+            dir=(incoming/*/release/"$RELEASE_VERSION"/"$target")
             test "${#dir[@]}" = 1
             (cd "${dir[0]}" && sha256sum --check SHA256SUMS)
-            cp "${dir[0]}/mrep-release-$GITHUB_REF_NAME-$target.tar.gz" dist/
+            cp "${dir[0]}/mrep-release-$RELEASE_VERSION-$target.tar.gz" dist/
           done
-          cp "incoming/mrep-ubuntu-24.04-$GITHUB_RUN_ID/release/$GITHUB_REF_NAME/linux-x86_64/mrep-manual-$GITHUB_REF_NAME-docs.tar.gz" dist/
+          cp "incoming/mrep-ubuntu-24.04-$GITHUB_RUN_ID/release/$RELEASE_VERSION/linux-x86_64/mrep-manual-$RELEASE_VERSION-docs.tar.gz" dist/
           (cd dist && sha256sum *.tar.gz > SHA256SUMS)
       - name: Publish verified packages
         env:
@@ -92,7 +122,7 @@ jobs:
         run: |
           set -euo pipefail
           flags=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "mrep $GITHUB_REF_NAME" "${flags[@]}" \
+          if [[ "$RELEASE_VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_VERSION" dist/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "mrep $RELEASE_VERSION" "${flags[@]}" \
             --notes "包含 Linux x86_64、macOS Apple Silicon 运行包、中文安装手册及 SHA-256 校验文件。请按包内 README.md 安装 Python 依赖并初始化独立工作区。"

@@ -3,10 +3,21 @@ set -euo pipefail
 base=$(cd "$(dirname "$0")/.." && pwd -P)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+if [[ -n ${NATIVE_PACKAGE:-} ]]; then
+    video_dir="$NATIVE_PACKAGE/extensions/aiv"
+    doc_dir="$NATIVE_PACKAGE/extensions/aik"
+    adapter="$video_dir/bin/render.py"
+    font="$video_dir/bin/subtitle.otf"
+else
+    video_dir="$base/repo/aiv"
+    doc_dir="$base/repo/aik"
+    adapter="$video_dir/adapters/render.py"
+    font="$video_dir/video/pipeline/assets/fonts/AIVSansCJKSC-Regular.otf"
+fi
 cap="$tmp/extension"
 mkdir -p "$cap/bin"
 cp "$2" "$cap/bin/aiv"
-cp "$base/repo/aiv/capability.toml" "$cap/"
+cp "$video_dir/capability.toml" "$cap/"
 app=$1
 core() { PATH='' "$app" --workspace "$tmp/ws" --json "$@"; }
 core workspace init --path "$tmp/ws" >/dev/null
@@ -21,7 +32,7 @@ if [[ -n ${3:-} ]]; then
     commit=$(core person commit Teacher -m fixture | jq -er .data.commit_id)
     mkdir -p "$tmp/aik/bin" "$tmp/knowledge/content/"{series,documents} "$tmp/docs"
     cp "$3" "$tmp/aik/bin/aik"
-    cp "$base/repo/aik/capability.toml" "$tmp/aik/"
+    cp "$doc_dir/capability.toml" "$tmp/aik/"
     core capability install "$tmp/aik" >/dev/null
     for permission in input.read output.write; do core capability grant aik "$permission" >/dev/null; done
     core capability enable aik >/dev/null
@@ -111,7 +122,7 @@ core task run "$board" | jq -e '.data.state=="Completed"' >/dev/null
 jq -e --arg hash "$recording_hash" '.recording.recording_sha256==$hash and (.scenes|map(.subtitle)|join(""))=="正方形有四条边。" and .scenes[0].start_ms==0 and .scenes[-1].end_ms==2000' "$tmp/ws/staging/tasks/$board/"*/out/storyboard.json >/dev/null
 echo "PASS: storyboard uses reviewed revision and spans recording"
 if [[ ${CHECK_RENDER:-0} == 1 ]]; then
-    cp "$base/repo/aiv/adapters/render.py" "$cap/bin/"
+    cp "$adapter" "$cap/bin/"
     jq '.[0].content |= (fromjson | .operation="video.render" | tojson)' "$tmp/board.json" > "$tmp/render.json"
     render_task() {
         render_id=$(create_task "$tmp/render.json" | jq -er .data.task_id)
@@ -121,7 +132,7 @@ if [[ ${CHECK_RENDER:-0} == 1 ]]; then
     unset AIV_FONT
     render_task > "$tmp/missing.json"
     jq -e '.data.state=="Failed" and (.data.stop_reason|contains("缺少字幕字体"))' "$tmp/missing.json" >/dev/null || { cat "$tmp/missing.json"; exit 1; }
-    cp "$base/repo/aiv/video/pipeline/assets/fonts/AIVSansCJKSC-Regular.otf" "$cap/bin/subtitle.otf"
+    cp "$font" "$cap/bin/subtitle.otf"
     python3 - "$cap/bin/subtitle.otf" "$tmp/missing.otf" <<'FONT'
 from fontTools.ttLib import TTFont
 import sys

@@ -8,7 +8,7 @@ M2 首轮调度验收已通过，正在实施 M3 的 aik 文档能力。以下�
 
 ## M3 进展
 
-aik 098c98a 已推送。Rust 命令按 series_order 和 order 排序，支持归档过滤及断点续选。3 项 Rust 集成测试、196 项 Python 回归和 10 组输出对照通过。aik e2cf236 已支持 document.propose。使用 python3 test/check_aik_draft.py <aip路径> <aik路径> 验证本地正文转草稿及 ReviewRequired，aip a24ca5c 已通过 task stage 暂存声明的输入，交付时按完成回执复核产物摘要。161 项 Rust 测试通过，跨仓验证已覆盖路径越界、重复暂存、摘要不符与修改草稿后拒绝接受。下一步实现审核后顺序入库。整树及母稿路径检查暂用 Python。
+aik 098c98a 已推送。Rust 命令按 series_order 和 order 排序，支持归档过滤及断点续选。3 项 Rust 集成测试、196 项 Python 回归和 10 组输出对照通过。aik e2cf236 已支持 document.propose。使用 python3 test/check_aik_draft.py <aip路径> <aik路径> 验证本地正文转草稿及 ReviewRequired，aip a24ca5c 已通过 task stage 暂存声明的输入，交付时按完成回执复核产物摘要。161 项 Rust 测试通过，跨仓验证已覆盖路径越界、重复暂存、摘要不符与修改草稿后拒绝接受。aip 4ccb6ac 已将审核快照、任务完成和合集进度写入同一事务。task next 按人物和完整队列续选。跨仓临时测试覆盖两篇顺序审核、跳篇、重复接受、队列变化和人物隔离。当前仅存工作区快照，尚需将正式母稿写入用户目录并接入授权模型。整树及母稿路径检查暂用 Python。
 
 ## M0 / M1 进展
 

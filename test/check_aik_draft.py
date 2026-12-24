@@ -68,7 +68,62 @@ def check(aip, aik):
                                   capture_output=True)
         assert rejected.returncode and "产物已改变" in rejected.stderr.decode(), rejected
         assert cli("task", "show", task)["state"] == "ReviewRequired"
-        print("Staged snapshot verified, edited draft rejected")
+        # Synthetic fixtures only. Never open an existing workspace.
+        def metadata(name, **data):
+            path = root / "knowledge/content" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(data))
+
+        metadata("collections.json", items=[dict(id="math", file="math.json")])
+        metadata("math.json", id="math", title="数学", series_order=["geometry"])
+        metadata("series/math-geometry.json", id="geometry", collection_id="math", title="几何")
+        metadata("documents/math-geometry.json", series_id="geometry", collection_id="math",
+                 items=[dict(id="square", order=20), dict(id="triangle", order=10)])
+        queue = json.loads(subprocess.check_output(
+            [aik, "--knowledge", root / "knowledge", "--collection", "math", "--queue"]))
+        assert [row["id"] for row in queue] == ["triangle", "square"]
+        queue_path = root / "queue.json"
+        queue_path.write_text(json.dumps(queue))
+
+        def next_item(person="Teacher"):
+            return cli("task", "next", "--person", person, "--queue", queue_path)["next"]
+
+        def prepare(item, title, text):
+            source.write_text(text, encoding="utf-8")
+            request.update(document_queue=queue, item_id=item)
+            request["options"]["title"] = title
+            request["inputs"][0]["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+            plan[0]["content"] = json.dumps(request)
+            steps.write_text(json.dumps(plan))
+            tid = cli("task", "create", "--person", "Teacher", "--title", title,
+                      "--goal", "fixture", "--steps", steps)["task_id"]
+            sid = cli("task", "show", tid)["steps"][0]["step_id"]
+            cli("task", "stage", tid, sid, "in/body.md", source)
+            assert cli("task", "run", tid)["state"] == "ReviewRequired"
+            return tid
+
+        second = prepare("square", "正方形", "正方形有四条边。")
+        first = prepare("triangle", "三角形", "三角形有三条边。")
+        assert next_item() == queue[0]
+        blocked = subprocess.run([aip, "--workspace", ws, "--json", "task", "accept", second],
+                                 capture_output=True)
+        assert blocked.returncode and "当前待审核篇目" in blocked.stderr.decode(), blocked
+        assert cli("task", "show", second)["state"] == "ReviewRequired"
+        cli("task", "accept", first)
+        assert next_item() == queue[1]
+        repeated = subprocess.run([aip, "--workspace", ws, "--json", "task", "accept", first],
+                                  capture_output=True)
+        assert repeated.returncode and next_item() == queue[1]
+        queue_path.write_text(json.dumps(queue[::-1]))
+        changed = subprocess.run([aip, "--workspace", ws, "--json", "task", "next",
+                                  "--person", "Teacher", "--queue", queue_path], capture_output=True)
+        assert changed.returncode and "队列版本" in changed.stderr.decode()
+        queue_path.write_text(json.dumps(queue))
+        cli("task", "accept", second)
+        assert next_item() is None
+        cli("person", "create", "--name", "Other", "--bio", "Fixture")
+        assert next_item("Other") == queue[0]
+        print("Draft verification, ordered acceptance and person isolation passed")
 
 
 if __name__ == "__main__":

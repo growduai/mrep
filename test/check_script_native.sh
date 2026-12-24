@@ -35,6 +35,14 @@ reject_accept() {
     core task show "$task" | jq -e '.data.state=="ReviewRequired"' >/dev/null
 }
 original=$(core task script-review "$task" | jq -er .data.sha256)
+voice_config() { core presentation configure Teacher --channel voice --provider local --model "$1" >/dev/null; }
+recording() { core task recording "$task" --person Teacher "$@"; }
+reject_recording() { if recording "$@" >/dev/null 2>&1; then exit 1; fi; }
+# Silent PCM fixture, 8000 Hz mono, 80 frames.
+printf 'RIFF\304\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\200\076\000\000\002\000\020\000data\240\000\000\000' > "$tmp/test.wav"
+dd if=/dev/zero bs=160 count=1 >> "$tmp/test.wav" 2>/dev/null
+voice_config fixture
+reject_recording --input "$tmp/test.wav" --script-sha256 "$original"
 reject_accept
 core task script-review "$task" --return-note "换用第二句" | jq -e '.data.status=="returned"' >/dev/null
 reject_accept --script-sha256 "$original"
@@ -51,3 +59,19 @@ echo changed > "$tmp/ws/staging/tasks/$task/$step/out/script.md"
 core task script-review "$task" | jq -e '.data.status=="accepted" and .data.revision==2 and .data.body=="正方形有四条边。"' >/dev/null
 if core task script-review "$task" --return-note late >/dev/null 2>&1; then exit 1; fi
 echo "PASS: accepted snapshot survives staging edits"
+reject_recording
+reject_recording --input "$tmp/missing.wav" --script-sha256 "$revision"
+reject_recording --input "$tmp/doc.md" --script-sha256 "$revision"
+reject_recording --input "$tmp/test.wav" --script-sha256 "$original"
+for attempt in 1 2; do
+    recording --input "$tmp/test.wav" --script-sha256 "$revision" | jq -e '.data.duration_ms==10 and .data.voice.model=="fixture"' >/dev/null
+done
+core person create --name Other --bio Fixture >/dev/null
+if core task recording "$task" --person Other >/dev/null 2>&1; then exit 1; fi
+voice_config changed
+reject_recording
+voice_config fixture
+recording_hash=$(recording | jq -er .data.recording_sha256)
+echo damaged > "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash"
+reject_recording
+echo "PASS: recording bound to approved text, person and voice"

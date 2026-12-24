@@ -142,6 +142,9 @@ FONT
     if [[ -n ${PREVIEW_OUTPUT:-} ]]; then cp -n "$video" "$PREVIEW_OUTPUT"; fi
     if [[ -n ${3:-} ]]; then
         [[ $(next_id) == b ]]
+        for pinned in "$doc_task" "$task" "$board" "$render_id"; do
+            core task show "$pinned" | jq -e --arg rev "$commit" '.data.person_revision==$rev and .data.steps[0].input_version.person_revision==$rev' >/dev/null
+        done
         [[ $(jq -er .data.sha256 "$tmp/receipt.json") == "$hash" ]]
         video_hash=$(openssl dgst -sha256 -r "$video" | cut -d' ' -f1)
         jq -e --arg digest "$video_hash" 'any(.data.steps[0].output_refs.artifacts[]; .kind=="video" and .sha256==$digest)' "$tmp/result.json" >/dev/null
@@ -153,6 +156,14 @@ FONT
     fi
     echo "PASS: font gate, H.264/AAC, duration"
 fi
+before=$(core task show "$task" | jq -r .data.person_revision)
+new_commit=$(core person commit Teacher -m updated | jq -er .data.commit_id)
+[[ "$before" != "$new_commit" ]]
+[[ $(core task show "$task" | jq -r .data.person_revision) == "$before" ]]
+mixed=$(create_task "$tmp/board.json" | jq -er .data.task_id)
+core task run "$mixed" | jq -e '.data.state=="Failed"' >/dev/null
+core task show "$mixed" | jq -e --arg rev "$new_commit" '.data.person_revision==$rev and (.data.stop_reason|contains("人物版本不一致"))' >/dev/null
+echo "PASS: pinned person revision and mixed-version rejection"
 echo damaged > "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash"
 reject_recording
 echo "PASS: recording bound to approved text, person and voice"

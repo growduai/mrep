@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "source": {
+    "collection": "math",
+    "series": "basic",
+    "document": "half",
+    "title": "分数",
+    "file": "source-lesson.md",
+    "sha256": "f3ed18280f0edfd3f5a4791b30fb85d67b15f7a9950ce306f94937a44d5b6e92"
+  },
+  "flows": [
+    {
+      "id": "document-delivery",
+      "steps": [
+        "initialize-isolated-workspace",
+        "create-person",
+        "import-source-document",
+        "submit-draft",
+        "approve-author-draft",
+        "admit-to-catalog",
+        "approve-product-article",
+        "advance-queue"
+      ],
+      "expected": {
+        "final_stage": "done",
+        "article_matches_source": true,
+        "queue_after_advance": []
+      }
+    },
+    {
+      "id": "pause-resume",
+      "steps": [
+        "run-to-catalog-pause",
+        "resume-same-run",
+        "review-approved-product"
+      ],
+      "expected": {
+        "paused_status": "paused",
+        "run_id_preserved": true,
+        "article_matches_catalog_source": true
+      }
+    },
+    {
+      "id": "script-review-gate",
+      "steps": [
+        "enable-short-video",
+        "generate-script",
+        "reject-script",
+        "revise-one-word",
+        "resubmit-script"
+      ],
+      "expected": {
+        "script_contains_source_body": true,
+        "first_decision": "rejected",
+        "after_revision": "pending"
+      }
+    },
+    {
+      "id": "progress-rollback",
+      "steps": [
+        "approve-and-advance",
+        "rollback-progress",
+        "query-queue"
+      ],
+      "expected": {
+        "rollback_requires_reason": true,
+        "document_returns_to_queue": true
+      }
+    }
+  ],
+  "forbidden": [
+    "real-user-directory",
+    "real-recordings",
+    "network-model-call",
+    "automatic-approval",
+    "platform-upload"
+  ]
+}

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from ci.console import ROOT
+from test_fixture_helpers import load_source
 
 
 class ConsoleTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class ConsoleTests(unittest.TestCase):
 
             run("init", root, "--user", "teacher", "--collection", "math", "--series", "basic")
             self.assertEqual(run("status")["stage"], "done")
-            body = "把一张纸平均分成两份。每份是这张纸的二分之一。"
+            body = load_source()["body"]
             source = root / "lesson.md"
             source.write_text("## 分数\n" + body + "\n")
             person = run("person", "create", "--name", "teacher", "--bio", "数学", "--source", source)
@@ -44,7 +45,7 @@ class ConsoleTests(unittest.TestCase):
             state = run("run")
             self.assertEqual(state["stage"], "script_pending")
             script = Path(state["script"])
-            self.assertIn(body, script.read_text().replace("\n", ""))
+            self.assertIn(body.replace("\n", ""), script.read_text().replace("\n", ""))
             run("reject", "--reviewer", "fixture", "--revision", state["revision"], "--note", "修改")
             self.assertEqual(run("run")["stage"], "script_rejected")
             script.write_text(script.read_text().replace("每份", "每一份"))

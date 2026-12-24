@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from ci.workspace import CONFIG, settings
+from test_fixture_helpers import load_source
 
 
 class PersonHandoff(unittest.TestCase):
@@ -53,14 +54,15 @@ identity = "identity.json"
             aip("workspace", "init")
             pid = aip("person", "create", "--name", "teacher", "--bio", "数学")["person_id"]
             note = root / "note.md"
-            note.write_text("## 分数\n把一张纸平均分成两份，每份是这张纸的二分之一。")
+            fixture = load_source()
+            note.write_text(f"## {fixture['title']}\n{fixture['body']}")
             source = aip("document", "draft", "--person", pid, "--name", "lesson", "--from", note)
             commit = aip("person", "commit", pid, "-m", "lesson")["commit_id"]
             (root / "identity.json").write_text(json.dumps(dict(user="teacher",
                 aip=dict(person_id=pid, workspace="aip"))))
             command("person", "pin", commit)
             command("author", "init", "math", "s", "--collection-title", "数学", "--series-title", "基础")
-            command("person", "draft", "math", "s", "lesson", source["document_id"], "--title", "分数")
+            command("person", "draft", "math", "s", "lesson", source["document_id"], "--title", fixture["title"])
             rev = command("author", "submit", "math", "s", "lesson")["revision"]
             command("author", "review", "math", "s", "lesson", "--revision", rev,
                     "--decision", "approved", "--reviewer", "fixture", "--note", "解释时举一个例子")

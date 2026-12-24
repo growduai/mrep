@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "version": "v0.1.0",
+  "repository": "growduai/mrep",
+  "component_commits": {
+    "aip": "8d5fc232b47ed0501f520c9cad55494cc4b3ff20",
+    "aik": "8bb30081e16e666f8b8c930d44f16fd04ec861f0",
+    "aiv": "500099f13603fded856e66c5d16b071d0e6eceb4"
+  },
+  "assets": [
+    {
+      "name": "mrep-release-v0.1.0-darwin-arm64.tar.gz",
+      "platform": "darwin-arm64",
+      "kind": "release",
+      "sha256": "331b93f121d0ceca7f433993b5b463e08ab07e59418b4971c726065977e9adbb",
+      "url": "https://github.com/growduai/mrep/releases/download/v0.1.0/mrep-release-v0.1.0-darwin-arm64.tar.gz"
+    },
+    {
+      "name": "mrep-release-v0.1.0-linux-x86_64.tar.gz",
+      "platform": "linux-x86_64",
+      "kind": "release",
+      "sha256": "ad26af8b0f048f3057ad9d2504f6ddb788eb447c5dcb1228d91986e4f3b835e0",
+      "url": "https://github.com/growduai/mrep/releases/download/v0.1.0/mrep-release-v0.1.0-linux-x86_64.tar.gz"
+    },
+    {
+      "name": "mrep-manual-v0.1.0-docs.tar.gz",
+      "platform": "universal",
+      "kind": "manual",
+      "sha256": "7be07a882bd5a3dab3d8339afa5686e00c6c1710114c94117ce21bba1f6fe946",
+      "url": "https://github.com/growduai/mrep/releases/download/v0.1.0/mrep-manual-v0.1.0-docs.tar.gz"
+    },
+    {
+      "name": "SHA256SUMS",
+      "platform": "universal",
+      "kind": "manifest",
+      "sha256": "e78c5dc5e1f63a106db6fa6dee664ac43ead675bd1789b63ff1473c8ffb2faaf",
+      "url": "https://github.com/growduai/mrep/releases/download/v0.1.0/SHA256SUMS"
+    }
+  ]
+}

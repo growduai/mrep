@@ -15,6 +15,39 @@ core capability install "$cap" >/dev/null
 for p in input.read output.write; do core capability grant aiv "$p" >/dev/null; done
 core capability enable aiv >/dev/null
 printf '# 几何\n三角形有三条边。正方形有四条边。\n' > "$tmp/doc.md"
+if [[ -n ${3:-} ]]; then
+    CHECK_RENDER=1
+    core presentation configure Teacher --channel voice --provider local --model fixture >/dev/null
+    commit=$(core person commit Teacher -m fixture | jq -er .data.commit_id)
+    mkdir -p "$tmp/aik/bin" "$tmp/knowledge/content/"{series,documents} "$tmp/docs"
+    cp "$3" "$tmp/aik/bin/aik"
+    cp "$base/repo/aik/capability.toml" "$tmp/aik/"
+    core capability install "$tmp/aik" >/dev/null
+    for permission in input.read output.write; do core capability grant aik "$permission" >/dev/null; done
+    core capability enable aik >/dev/null
+    echo '{"items":[{"id":"math","file":"math.json"}]}' > "$tmp/knowledge/content/collections.json"
+    echo '{"id":"math","title":"数学","series_order":["g"]}' > "$tmp/knowledge/content/math.json"
+    echo '{"id":"g","collection_id":"math","title":"几何"}' > "$tmp/knowledge/content/series/math-g.json"
+    echo '{"series_id":"g","collection_id":"math","items":[{"id":"b","order":2},{"id":"a","order":1}]}' > "$tmp/knowledge/content/documents/math-g.json"
+    catalog() { "$tmp/aik/bin/aik" --knowledge "$tmp/knowledge" --collection math "$@"; }
+    catalog --queue > "$tmp/queue.json"
+    next_id() { core task next --person Teacher --queue "$tmp/queue.json" | jq -er .data.next.id; }
+    [[ $(next_id) == a ]]
+    digest=$(openssl dgst -sha256 -r "$tmp/doc.md" | cut -d' ' -f1)
+    jq -n --slurpfile queue "$tmp/queue.json" --arg hash "$digest" '
+        [{kind:"tool",name:"aik",content:({operation:"document.propose",document_queue:$queue[0],item_id:"a",
+          inputs:[{kind:"document",path:"in/body.md",sha256:$hash}],output_dir:"out",options:{title:"几何"}}|tojson)},
+          {kind:"review"},{kind:"deliver"}]' > "$tmp/document.json"
+    doc_task=$(core task create --person Teacher --title geometry --goal fixture --steps "$tmp/document.json" | jq -er .data.task_id)
+    doc_step=$(core task show "$doc_task" | jq -er .data.steps[0].step_id)
+    core task stage "$doc_task" "$doc_step" in/body.md "$tmp/doc.md" >/dev/null
+    core task run "$doc_task" | jq -e '.data.state=="ReviewRequired"' >/dev/null
+    [[ $(next_id) == a ]]
+    core task accept "$doc_task" >/dev/null
+    core task export-master "$doc_task" --person Teacher --output "$tmp/docs/a.md" > "$tmp/receipt.json"
+    catalog --root "$tmp" --register "$tmp/receipt.json" | jq -e '.id=="a" and .status=="approved"' >/dev/null
+    cp "$tmp/docs/a.md" "$tmp/doc.md"
+fi
 hash=$(openssl dgst -sha256 -r "$tmp/doc.md" | cut -d' ' -f1)
 jq -n --arg hash "$hash" '[{kind:"tool",name:"aiv",content:({operation:"script.propose",
     inputs:[{kind:"document",path:"in/doc.md",sha256:$hash}],output_dir:"out",options:{max_chars:9}}|tojson)},
@@ -107,6 +140,17 @@ FONT
     ffprobe -v error -show_entries stream=codec_name,duration -of json "$video"
     ffprobe -v error -show_streams -of json "$video" | jq -e '([.streams[].codec_name]|sort)==["aac","h264"] and (.streams[0].duration|tonumber)==2' >/dev/null
     if [[ -n ${PREVIEW_OUTPUT:-} ]]; then cp -n "$video" "$PREVIEW_OUTPUT"; fi
+    if [[ -n ${3:-} ]]; then
+        [[ $(next_id) == b ]]
+        [[ $(jq -er .data.sha256 "$tmp/receipt.json") == "$hash" ]]
+        video_hash=$(openssl dgst -sha256 -r "$video" | cut -d' ' -f1)
+        jq -e --arg digest "$video_hash" 'any(.data.steps[0].output_refs.artifacts[]; .kind=="video" and .sha256==$digest)' "$tmp/result.json" >/dev/null
+        jq -e --arg src "$hash" --arg script "$revision" --arg recording "$recording_hash" '
+          .source_sha256==$src and .recording.script_sha256==$script and .recording.recording_sha256==$recording' "$(dirname "$video")/storyboard.json" >/dev/null
+        jq -n --arg person_revision "$commit" --arg document_task "$doc_task" --arg script_task "$task" --arg render_task "$render_id" \
+          --arg master "$hash" --arg script "$revision" --arg audio "$recording_hash" --arg video "$video_hash" \
+          '{fixture:true,person_revision:$person_revision,document_task:$document_task,script_task:$script_task,render_task:$render_task,sha256:{master:$master,script:$script,audio:$audio,video:$video},next:"b"}'
+    fi
     echo "PASS: font gate, H.264/AAC, duration"
 fi
 echo damaged > "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash"

@@ -70,6 +70,7 @@ jobs:
           rustup default stable
           python ci/native_package.py
           python -m ci.check_native artifacts/native/aip-{core,standard}-*.tar.gz
+          bash test/check_package.sh artifacts/native/aip-core-*.tar.gz
           bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event.repository.private

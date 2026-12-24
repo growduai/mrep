@@ -38,9 +38,9 @@ original=$(core task script-review "$task" | jq -er .data.sha256)
 voice_config() { core presentation configure Teacher --channel voice --provider local --model "$1" >/dev/null; }
 recording() { core task recording "$task" --person Teacher "$@"; }
 reject_recording() { if recording "$@" >/dev/null 2>&1; then exit 1; fi; }
-# Silent PCM fixture, 8000 Hz mono, 80 frames.
-printf 'RIFF\304\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\200\076\000\000\002\000\020\000data\240\000\000\000' > "$tmp/test.wav"
-dd if=/dev/zero bs=160 count=1 >> "$tmp/test.wav" 2>/dev/null
+# Silent PCM fixture, 8000 Hz mono, 16000 frames.
+printf 'RIFF\044\175\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\200\076\000\000\002\000\020\000data\000\175\000\000' > "$tmp/test.wav"
+dd if=/dev/zero bs=160 count=200 >> "$tmp/test.wav" 2>/dev/null
 voice_config fixture
 reject_recording --input "$tmp/test.wav" --script-sha256 "$original"
 reject_accept
@@ -64,7 +64,7 @@ reject_recording --input "$tmp/missing.wav" --script-sha256 "$revision"
 reject_recording --input "$tmp/doc.md" --script-sha256 "$revision"
 reject_recording --input "$tmp/test.wav" --script-sha256 "$original"
 for attempt in 1 2; do
-    recording --input "$tmp/test.wav" --script-sha256 "$revision" | jq -e '.data.duration_ms==10 and .data.voice.model=="fixture"' >/dev/null
+    recording --input "$tmp/test.wav" --script-sha256 "$revision" | jq -e '.data.duration_ms==2000 and .data.voice.model=="fixture"' >/dev/null
 done
 core person create --name Other --bio Fixture >/dev/null
 if core task recording "$task" --person Other >/dev/null 2>&1; then exit 1; fi
@@ -75,8 +75,40 @@ recording_hash=$(recording | jq -er .data.recording_sha256)
 jq -n --arg parent "$task" '[{kind:"tool",name:"aiv",content:({operation:"storyboard.plan",script_task_id:$parent,options:{subtitle_chars:4},output_dir:"out"}|tojson)},{kind:"deliver"}]' > "$tmp/board.json"
 board=$(create_task "$tmp/board.json" | jq -er .data.task_id)
 core task run "$board" | jq -e '.data.state=="Completed"' >/dev/null
-jq -e --arg hash "$recording_hash" '.recording.recording_sha256==$hash and (.scenes|map(.subtitle)|join(""))=="正方形有四条边。" and .scenes[0].start_ms==0 and .scenes[-1].end_ms==10' "$tmp/ws/staging/tasks/$board/"*/out/storyboard.json >/dev/null
+jq -e --arg hash "$recording_hash" '.recording.recording_sha256==$hash and (.scenes|map(.subtitle)|join(""))=="正方形有四条边。" and .scenes[0].start_ms==0 and .scenes[-1].end_ms==2000' "$tmp/ws/staging/tasks/$board/"*/out/storyboard.json >/dev/null
 echo "PASS: storyboard uses reviewed revision and spans recording"
+if [[ ${CHECK_RENDER:-0} == 1 ]]; then
+    cp "$base/repo/aiv/adapters/render.py" "$cap/bin/"
+    jq '.[0].content |= (fromjson | .operation="video.render" | tojson)' "$tmp/board.json" > "$tmp/render.json"
+    render_task() {
+        render_id=$(create_task "$tmp/render.json" | jq -er .data.task_id)
+        "$app" --workspace "$tmp/ws" --json task run "$render_id" >/dev/null
+        core task show "$render_id"
+    }
+    unset AIV_FONT
+    render_task > "$tmp/missing.json"
+    jq -e '.data.state=="Failed" and (.data.stop_reason|contains("缺少字幕字体"))' "$tmp/missing.json" >/dev/null || { cat "$tmp/missing.json"; exit 1; }
+    cp "$base/repo/aiv/video/pipeline/assets/fonts/AIVSansCJKSC-Regular.otf" "$cap/bin/subtitle.otf"
+    python3 - "$cap/bin/subtitle.otf" "$tmp/missing.otf" <<'FONT'
+from fontTools.ttLib import TTFont
+import sys
+font = TTFont(sys.argv[1])
+for table in font["cmap"].tables:
+    table.cmap.pop(ord("正"), None)
+font.save(sys.argv[2])
+FONT
+    export AIV_FONT="$tmp/missing.otf"
+    render_task > "$tmp/glyph.json"
+    jq -e '.data.state=="Failed" and (.data.stop_reason|contains("U+6B63"))' "$tmp/glyph.json" >/dev/null
+    unset AIV_FONT
+    render_task > "$tmp/result.json"
+    jq -e '.data.state=="Completed"' "$tmp/result.json" >/dev/null || { cat "$tmp/result.json"; exit 1; }
+    video=("$tmp/ws/staging/tasks/$render_id/"*/out/video.mp4)
+    ffprobe -v error -show_entries stream=codec_name,duration -of json "$video"
+    ffprobe -v error -show_streams -of json "$video" | jq -e '([.streams[].codec_name]|sort)==["aac","h264"] and (.streams[0].duration|tonumber)==2' >/dev/null
+    if [[ -n ${PREVIEW_OUTPUT:-} ]]; then cp -n "$video" "$PREVIEW_OUTPUT"; fi
+    echo "PASS: font gate, H.264/AAC, duration"
+fi
 echo damaged > "$tmp/ws/objects/${recording_hash:0:2}/$recording_hash"
 reject_recording
 echo "PASS: recording bound to approved text, person and voice"

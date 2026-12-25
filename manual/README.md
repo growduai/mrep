@@ -1,5 +1,9 @@
 # AIP 数字人手册
 
+[Apple Silicon 独立安装版](../repo/aip/docs/standalone.md)随包提供 Python 与音视频依赖，解压后运行 install.command。
+
+开发版支持[统一制作入口与模型配置](workshop.md)。用 `aip presentation studio Teacher models` 查看当前分支的模型，open 打开已保存版本，make 制作素材，collect 回写候选。
+
 **[人物形象训练实操](portrait.md)** 从零创建讲师，发布人格，确认声音，对比两版人物形象，选定主图并导出数字人。已有两张 PNG 时可以全程离线练习。
 
 **[数字人制作与迭代](003-数字人制作与迭代.md)** 介绍供应商配置、制作向导、素材导入、历史候选、品牌视频、版本提交与迁移。
@@ -34,3 +38,5 @@ aip presentation bundle --help
 | 生成新候选 | 配置相应服务，先检查提示词与费用，再允许远程调用 |
 
 核心包和标准包均提供数字人制作和素材导出。将数字人用于课程视频还需[标准包与视频能力](../package/native-guide.md)。人物交付 ZIP 只包含选定版本，继续迭代请保留工作区。
+
+开发构建新增 [AIP 数字人素材制作](workshop.md)，可从 Studio ZIP 建立编辑模型，处理形象、声音和品牌片。

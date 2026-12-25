@@ -67,6 +67,11 @@ with tempfile.TemporaryDirectory() as folder:
     report = studio("doctor")
     assert report["saved"] and report["next"] is None
     assert run("presentation", "identity", "Guide")["brand"] == "Example"
+    studio("init","--from","logo",answers="a\nno\n")
+    result = studio("status")["steps"]
+    assert result["logo"]["processing"]["operation"] == "avatar"
+    assert result["logo"]["sources"]["portrait"] == result["portrait"]["hash"]
+    assert not result["logo"]["confirmed"] and not result["intro"]["confirmed"]
     studio("init", "--from", "voice", answers=f"i\nfirst\n\nv2\n\n\n\n{wave}\nyes\nq\n")
     assert studio("doctor")["next"] == "portrait"
     assert run("presentation", "identity", "Guide")["voice"]["provider"] == "second"

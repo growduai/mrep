@@ -37,6 +37,12 @@ with tempfile.TemporaryDirectory() as tmp:
     fake = root / "provider"
     fake.write_text("""#!/bin/sh
 set -eu
+if grep -q 'workshop-test' "$3"; then
+ touch "$(dirname "$0")/called"
+ cp "$(dirname "$0")/pic.png" "$5.png"
+ printf '{"schema_version":1,"ok":true,"data":{"media_path":"%s","media_type":"image/png"}}' "$5.png" > "$5"
+ exit 0
+fi
 if grep -q '"references"' "$3"; then
  python3 - "$3" <<'CHECK'
 import json,sys,hashlib
@@ -208,5 +214,46 @@ printf '{"schema_version":1,"ok":true,"data":{"media_path":"%s","media_type":"au
         "--feedback", "修改", "--output", root / "cross.json", fail=True)
     studio("select", "portrait", a)
     studio("confirm", "portrait", a)
+    before = studio("status")
+    studio("refine","white","--candidate",b,fail=True)
+    studio("measure","--chars","0",fail=True)
+    assert studio("status") == before
+    white = studio("refine","white","--candidate",a)["steps"]["portrait"]
+    assert white["processing"]["source_candidate"] == a and not white["confirmed"]
+    old = before["steps"]["voice"]["candidate"]
+    studio("regenerate","voice",old,fail=True)
+    studio("regenerate","voice",old,"--allow-remote","--feedback","bad",fail=True)
+    changed = studio("regenerate","voice",old,"--allow-remote")["steps"]["voice"]
+    assert changed["regenerated_from"] == old and changed["recipe"] == before["steps"]["voice"]["recipe"]
+    studio("regenerate","voice",old,"--allow-remote",fail=True)
     print("PASS: portrait recipe, comparison, isolation and reselection")
     print("PASS: candidates, preview, confirmation, isolation, revision")
+
+    aip("provider","add","--id","shared","--provider","offline","--command",fake,
+        "--image","workshop-test","--tts","demo","--video","clip")
+    before=studio("status")
+    studio("models","--image","shared","--video","unknown",fail=True)
+    selected=studio("models","--image","shared","--video","shared","--voice","shared","--voice-id","v1")
+    assert selected["steps"]["logo"]==selected["steps"]["portrait"]
+    assert selected["steps"]["intro"]==selected["steps"]["outro"]
+    assert studio("models")["voice_id"]=="v1" and studio("status")==before
+    aip("presentation","studio","Two","open","--commit",version,fail=True)
+    project=Path(studio("open","--commit",version)["model"])
+    assert project.is_file()
+    studio("make","character","source",fail=True)
+    studio("make","--allow-remote","character","generate",fail=True)
+    assert not (root/"called").exists()
+    studio("make","--allow-remote","character","source")
+    assert (root/"called").exists()
+    assert (project.parent/"assets/character/studio_source.png").is_file()
+    studio("make","voice","check","--word","行锁","--samples","1",fail=True)
+    studio("make","--allow-remote","voice","check","--word","行锁","--samples","1")
+    studio("make","character","avatar")
+    studio("open","--commit",version)
+    studio("collect","logo",fail=True)
+    for role in ("voice","portrait","brand"):
+        step=studio("status")["steps"][role]
+        if not step["confirmed"]:
+            studio("confirm",role,step["candidate"])
+    assert not studio("collect","logo")["steps"]["logo"]["confirmed"]
+    print("PASS: unified model selection, revision, offline provider bridge and candidate")

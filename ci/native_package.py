@@ -84,6 +84,8 @@ def package(edition, refs, host):
         (root / "bin").mkdir(parents=True)
         shutil.copy2(TARGET / "release/aip", root / "bin/aip")
         shutil.copyfile(ROOT / "package/native-guide.md", root / "README.md")
+        for guide in ("studio.md", "portrait.md"):
+            shutil.copyfile(ROOT / "repo/aip/docs" / guide, root / guide)
         if edition == "standard":
             for component in ("aik", "aiv"):
                 repo = ROOT / "repo" / component

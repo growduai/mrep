@@ -1,18 +1,9 @@
-# ci — 持续集成
+# AIP 持续集成
 
-存放构建、集成、部署相关的配置与脚本。
+原生构建由 [native.yml](../.github/workflows/native.yml) 调度，固定版本见 [native.json](../package/native.json)。构建前核对组件提交、工作树与手册版本。打包后对解压文件执行命令检查和离线回归。
 
-## 放什么
+1. 用 [native_package.py](native_package.py) 构建核心包和标准包，生成归档摘要。
+2. 用 [check_package.sh](../test/check_package.sh) 核对安装、扩展授权、数字人制作和任务交付。
+3. 用 [check_native.py](check_native.py) 核对双平台清单、文件集合和摘要。验收不自动发布。
 
-- 各仓库的 CI 流水线配置（或其模板与汇总）
-- 跨仓库构建编排：构建依赖顺序、触发规则
-- 集成环境的部署脚本与环境说明
-
-## 约定
-
-- 多仓库存在构建依赖时，编排逻辑集中在这里维护，保持单一事实来源。
-- 流水线产物（包、镜像）的归档规则见 [package/](../package/)。
-
-## 本地联调
-
-完成[口播确认](../review/README.md)后运行 `python3 ci/preview.py` 生成单篇站点、头条和 B 站预览包。依赖与验收范围见[联调报告](../test/002-blog单篇联调.md)。
+[测试说明](../test/README.md) · [打包命令](../package/README.md)

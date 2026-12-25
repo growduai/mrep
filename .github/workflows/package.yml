@@ -131,4 +131,4 @@ jobs:
           if [[ "$RELEASE_VERSION" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$RELEASE_VERSION" dist/* --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "mrep $RELEASE_VERSION" "${flags[@]}" \
-            --notes "包含 Linux x86_64、macOS Apple Silicon 运行包、中文安装手册及 SHA-256 校验文件。请按包内 README.md 安装 Python 依赖并初始化独立工作区。"
+            --notes "包含 Linux x86_64、macOS Apple Silicon 运行包、AIP 命令指南及 SHA-256 校验文件。请按包内 README.md 初始化独立工作区。"

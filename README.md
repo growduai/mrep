@@ -1,10 +1,8 @@
-# mrep
+# AIP 数字人工作台
 
-目标架构由 aip 管理数字人并调度能力，mrep 负责多仓研发和交付。参阅[总体设计](docs/001-总体架构与仓库划分.md)、[开发计划](docs/010-v0.2.0开发计划.md)和[v0.1.0 产品手册](manual/README.md)。
+从[产品手册](manual/README.md)开始，按[人物形象训练实操](manual/portrait.md)制作主图，或查看[数字人制作与迭代](manual/003-数字人制作与迭代.md)完成声音、品牌和视频交付。
 
-AI 时代的多仓库（multi-repo）协作工作区：用一组目录承载一个完整项目从需求到发布的完整流程，让人与 AI agent 在同一份上下文中协作。
-
-v0.1.0 发布包仍以 ./mrep 调度。blog 是用户内容实例，独立工作区可使用其他题材。参见[需求索引](need/README.md)、[设计索引](docs/README.md)和[配置规则](config/README.md)。
+AIP 是产品命令行入口。此工作区用于多仓研发和交付。参阅[总体设计](docs/001-总体架构与仓库划分.md)、[开发计划](docs/010-v0.2.0开发计划.md)、[需求索引](need/README.md)、[设计索引](docs/README.md)和[配置规则](config/README.md)。
 
 ## 目录即流程
 

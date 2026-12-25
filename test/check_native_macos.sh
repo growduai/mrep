@@ -9,13 +9,17 @@ cap="$root/extension"
 mkdir -p "$cap/bin" "$root/docs" "$root/knowledge/content/"{series,documents}
 cp "$1" "$root/aip"
 cp "$2" "$cap/bin/aik"
-cp "$base/repo/aik/capability.toml" "$cap/"
+cp "${3:-$base/repo/aik/capability.toml}" "$cap/"
 cd "$root"
-policy='(version 1)(allow default)(deny network*)(deny process-exec)(allow process-exec (literal (param "CORE")) (literal (param "DOC")))'
-isolated() {
-    PATH='' /usr/bin/sandbox-exec -p "$policy" -D "CORE=$root/aip" -D "DOC=$cap/bin/aik" "$@"
-}
-if isolated /usr/bin/true 2>/dev/null; then echo "exec isolation failed" >&2; exit 1; fi
+if [[ -z ${3:-} ]]; then
+    policy='(version 1)(allow default)(deny network*)(deny process-exec)(allow process-exec (literal (param "CORE")) (literal (param "DOC")))'
+    isolated() {
+        PATH='' /usr/bin/sandbox-exec -p "$policy" -D "CORE=$root/aip" -D "DOC=$cap/bin/aik" "$@"
+    }
+    if isolated /usr/bin/true 2>/dev/null; then echo "exec isolation failed" >&2; exit 1; fi
+else
+    isolated() { PATH='' "$@"; }
+fi
 core() { isolated "$root/aip" --workspace "$root/ws" --json "$@"; }
 catalog() { isolated "$cap/bin/aik" --knowledge "$root/knowledge" --collection math "$@"; }
 printf '%s\n' '{"items":[{"id":"math","file":"math.json"}]}' >knowledge/content/collections.json
@@ -49,4 +53,4 @@ for item in a b; do
 done
 [[ $(next_item) == null ]]
 catalog --queue | jq -e 'map(.id)==["a","b"] and all(.status=="approved")' >/dev/null
-echo "PASS: two native documents, only aip/aik executable, network denied"
+echo "PASS: two native documents, aip/aik only, empty PATH"

@@ -1,31 +1,36 @@
-# 产品手册 · v0.1.0
+# AIP 数字人手册
 
-从 [GitHub Release](https://github.com/growduai/mrep/releases/tag/v0.1.0) 下载适用于 Linux x86_64 或 Mac Apple Silicon 的运行包。
+**[人物形象训练实操](portrait.md)** 从零创建讲师，发布人格，确认声音，对比两版人物形象，选定主图并导出数字人。已有两张 PNG 时可以全程离线练习。
 
-1. [安装、校验和创建工作区](002-安装与运行.md)
-2. [使用数字人交付第一篇文档，处理退回与视频任务](001-平台上手指南.md)
+**[数字人制作与迭代](003-数字人制作与迭代.md)** 介绍供应商配置、制作向导、素材导入、历史候选、品牌视频、版本提交与迁移。
 
-本版使用 ./mrep 编排任务，包内 bin/aip 管理数字人。仅安装运行包即可开始文档流程，无需克隆 blog。下一版的 [aip 总体设计](../docs/001-总体架构与仓库划分.md) 与 [开发计划](../docs/010-v0.2.0开发计划.md) 供研发参考。
+## 安装与检查
 
-## 试用 AIP 0.2.0-dev
-
-开发包由本地[构建流程](../package/README.md)生成。核心包可管理人物和工作区，文档与视频流程请选标准包。以下命令在 artifacts/native 目录执行，每次解压到新目录，校验失败时停止。
+本手册适用于含形象配方、候选对照和素材包导出的 AIP 0.2.0-dev 构建。下载与系统匹配的压缩包和同名 .sha256 文件。在下载目录打开终端。以下示例使用 Apple Silicon 试用包。
 
 ```bash
-(
-  set -eu
-  case "$(uname -s)-$(uname -m)" in
-    Darwin-arm64) host=macos-aarch64 ;;
-    Linux-x86_64) host=linux-x86_64 ;;
-    *) echo "当前平台没有开发包"; exit 1 ;;
-  esac
-  name="aip-standard-0.2.0-dev-$host"
-  shasum -a 256 -c "$name.tar.gz.sha256"
-  dest=$(mktemp -d "$PWD/install.XXXXXXXX")
-  tar -xzf "$name.tar.gz" -C "$dest"
-  "$dest/$name/bin/aip" --help
-  echo "安装目录 $dest/$name"
-)
+shasum -a 256 -c aip-portrait-macos-arm64.tar.gz.sha256
 ```
 
-进入输出的安装目录，按包内 README.md [初始化独立工作区并启用能力](../package/native-guide.md)。保留安装目录以便运行扩展。manifest.json 记录平台、组件提交和文件摘要。试用时请保留旧工作区，切回 v0.1.0 时使用原运行包和原工作区。
+看到 OK 后解压到新目录。进入含 bin/aip 的目录后，在同一终端执行以下命令。
+
+```bash
+tar -xzf aip-portrait-macos-arm64.tar.gz
+cd aip-portrait
+export PATH="$PWD/bin:$PATH"
+aip presentation studio Teacher portrait-recipe --help
+aip presentation studio Teacher portrait-compare --help
+aip presentation bundle --help
+```
+
+三条命令均能显示帮助即可开始。若使用其他版本，请先核对命令是否齐全。工作区可以放在安装目录之外。已有工作区时设置 AIP_WORKSPACE 指向原目录，跳过教程中的初始化与创建人物。
+
+## 准备素材
+
+| 目标 | 本地练习需要的文件 |
+|---|---|
+| 制作并比较人物形象 | 一份 WAV 或 MP3 样音，两张人物 PNG，外观说明可用教程示例 |
+| 导出完整数字人 | 再准备单行品牌名、标识 PNG、片头和片尾 MP4 |
+| 生成新候选 | 配置相应服务，先检查提示词与费用，再允许远程调用 |
+
+试用包提供数字人制作和素材导出。将数字人用于课程视频还需[标准包与视频能力](../package/native-guide.md)。人物交付 ZIP 只包含选定版本，继续迭代请保留工作区。

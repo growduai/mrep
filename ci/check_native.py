@@ -13,10 +13,12 @@ def check(path):
     if path.with_name(path.name + ".sha256").read_text() != f"{checksum}  {path.name}\n":
         raise ValueError("archive checksum")
     pins = json.loads((ROOT / "package/native.json").read_text())
-    files = {"bin/aip", "README.md"}
+    files = {"bin/aip", "README.md", "studio.md"}
     with tarfile.open(path) as archive:
         root = path.name.removesuffix(".tar.gz")
         manifest = json.load(archive.extractfile(root + "/manifest.json"))
+        if "portrait.md" in manifest["files"]:
+            files.add("portrait.md")
         edition, host = manifest["edition"], manifest["host"]
         if host not in HOST.values() or root != f"aip-{edition}-{VERSION}-{host}":
             raise ValueError("platform or filename")

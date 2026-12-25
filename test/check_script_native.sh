@@ -25,6 +25,21 @@ core person create --name Teacher --bio Fixture >/dev/null
 core capability install "$cap" >/dev/null
 for p in input.read output.write; do core capability grant aiv "$p" >/dev/null; done
 core capability enable aiv >/dev/null
+if [[ -n ${TEST_IDENTITY_CLIP:-} ]]; then
+    cp "$TEST_IDENTITY_CLIP" "$tmp/clip.mp4"
+    python3 - "$tmp" <<'END'
+from PIL import Image
+import sys
+for role,color in [('portrait','red'),('logo','yellow')]:
+    Image.new('RGB',(64,64),color).save(sys.argv[1]+'/'+role+'.png')
+END
+    echo '{"schema":3,"voice":{"voice_id":"fixture"},"assets":{"mascot":"portrait.png"},"brand":{"name":"Demo","clips":{"intro":"clip.mp4","outro":"clip.mp4"}}}' > "$tmp/model.json"
+    core presentation configure Teacher --channel voice --provider local --model fixture >/dev/null
+    core presentation configure Teacher --channel video --provider local >/dev/null
+    if core presentation import-aim Teacher "$tmp/model.json" >/dev/null 2>&1; then exit 1; fi
+    core presentation import-aim Teacher "$tmp/model.json" --logo "$tmp/logo.png" | jq -e '.data.assets | length==4' >/dev/null
+    core person commit Teacher -m identity >/dev/null
+fi
 printf '# 几何\n三角形有三条边。正方形有四条边。\n' > "$tmp/doc.md"
 if [[ -n ${3:-} ]]; then
     CHECK_RENDER=1
@@ -225,7 +240,19 @@ FONT
     jq -e '.data.state=="Completed"' "$tmp/result.json" >/dev/null || { cat "$tmp/result.json"; exit 1; }
     video=("$tmp/ws/staging/tasks/$render_id/"*/out/video.mp4)
     ffprobe -v error -show_entries stream=codec_name,duration -of json "$video"
+    if [[ -n ${TEST_IDENTITY_CLIP:-} ]]; then
+        jq -e '.identity.brand=="Demo"' "$(dirname "$video")/storyboard.json" >/dev/null
+        ffprobe -v error -show_entries format=duration -of json "$video" | jq -e '.format.duration|tonumber|.>=6 and .<6.3' >/dev/null
+        ffmpeg -loglevel error -ss 3 -i "$video" -frames:v 1 "$tmp/frame.png"
+        python3 - "$tmp/frame.png" <<'FRAME'
+from PIL import Image
+import sys
+im=Image.open(sys.argv[1])
+assert im.getpixel((100,90))[1]>200 and im.getpixel((1020,70))[0]>200
+FRAME
+    else
     ffprobe -v error -show_streams -of json "$video" | jq -e '([.streams[].codec_name]|sort)==["aac","h264"] and (.streams[0].duration|tonumber)==2' >/dev/null
+    fi
     if [[ -n ${PREVIEW_OUTPUT:-} ]]; then cp -n "$video" "$PREVIEW_OUTPUT"; fi
     if [[ -n ${3:-} ]]; then
         [[ $(next_id) == b ]]
@@ -237,9 +264,6 @@ FONT
         jq -e --arg digest "$video_hash" 'any(.data.steps[0].output_refs.artifacts[]; .kind=="video" and .sha256==$digest)' "$tmp/result.json" >/dev/null
         jq -e --arg src "$hash" --arg script "$revision" --arg recording "$recording_hash" '
           .source_sha256==$src and .recording.script_sha256==$script and .recording.recording_sha256==$recording' "$(dirname "$video")/storyboard.json" >/dev/null
-        jq -n --arg person_revision "$commit" --arg document_task "$doc_task" --arg script_task "$task" --arg render_task "$render_id" \
-          --arg master "$hash" --arg script "$revision" --arg audio "$recording_hash" --arg video "$video_hash" \
-          '{fixture:true,person_revision:$person_revision,document_task:$document_task,script_task:$script_task,render_task:$render_task,sha256:{master:$master,script:$script,audio:$audio,video:$video},next:"b"}'
     fi
     echo "PASS: font gate, H.264/AAC, duration"
 fi
@@ -278,4 +302,17 @@ if [[ -n ${doc_task:-} ]]; then
     AIP_WORKSPACE="$tmp/database" core presentation show Teacher | jq -e '.data | any(.channel=="voice" and .binding.model=="fixture")' >/dev/null
     [[ $(next_id) == b ]]
     echo "PASS: same-name workspace isolation for voice, draft, review and queue after restore"
+    package=null
+    if [[ -n ${NATIVE_PACKAGE:-} ]]; then
+        package=$(jq -ce --arg digest "${NATIVE_ARCHIVE_SHA256:?}" \
+            '{host,version,edition,components,sha256:$digest}' "$NATIVE_PACKAGE/manifest.json")
+    fi
+    jq -cn --argjson package "$package" --argjson restores "$attempt" \
+        --arg person_revision "$commit" --arg document_task "$doc_task" --arg script_task "$task" \
+        --arg storyboard_task "$board" --arg render_task "$render_id" --arg failed_task "$mixed" \
+        --arg master "$hash" --arg script "$revision" --arg audio "$recording_hash" --arg video "$video_hash" \
+        '{fixture:true,package:$package,person_revision:$person_revision,document_task:$document_task,
+          script_task:$script_task,storyboard_task:$storyboard_task,render_task:$render_task,
+          sha256:{master:$master,script:$script,audio:$audio,video:$video},next:"b",
+          recovery:{verified_restores:$restores,failed_task:$failed_task,state:"Failed"}}' | tee "${NATIVE_REPORT_FILE:-/dev/null}"
 fi

@@ -111,7 +111,15 @@ python = "../python"
 candidates = ["PingFang SC", "Noto Sans CJK SC", "Heiti SC"]
 """)
     (folder / "repo/aiv/video/config.toml").write_text("[assets.music]\ndir = 'music/tracks'\n")
-    shutil.copy(ROOT / "manual/002-安装与运行.md", folder / "README.md")
+    help_text = subprocess.check_output([folder / "bin/aip", "--help"], text=True)
+    (folder / "README.md").write_text(
+        "# AIP 命令指南\n\n在解压目录执行以下命令。已有工作区时跳过初始化。\n\n"
+        "```bash\nexport AIP_WORKSPACE=\"$HOME/aip-demo\"\n"
+        "./bin/aip workspace init --path \"$AIP_WORKSPACE\"\n"
+        "./bin/aip person create --name Teacher --bio 讲师\n"
+        "./bin/aip --help\n```\n\n## 本包命令\n\n```text\n" + help_text + "\n```\n",
+        encoding="utf-8",
+    )
 
 
 def smoke(archive, tmp):

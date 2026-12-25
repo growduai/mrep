@@ -1,0 +1,25 @@
+# AIP v0.2.0-alpha.1
+
+本次预发布面向数字人制作与离线验收。建议先用独立工作区试用，保留已有工作区备份。
+
+- 用 Studio 导入或生成样音、人物图、品牌名、标识、片头、片尾，逐项查看后保存人物版本。
+- 用 portrait-recipe 按反馈修订外观描述，用 portrait-compare 离线对比两轮候选。
+- 用 presentation bundle 从同一提交导出已发布人格、音色参数和媒体文件。素材 ZIP 不含完整工作区历史。
+- 支持审核后试音、录音绑定、分镜和视频渲染。外部模型须单独配置并授权，可能产生费用。
+
+## 下载与运行
+
+Apple Silicon 选择 macos-aarch64，Linux x86_64 选择 linux-x86_64。只制作数字人可选 core，文档和视频任务选 standard。下载归档和同名 .sha256，在同一目录校验。以下示例适用于 Apple Silicon。
+
+```bash
+shasum -a 256 -c aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz.sha256
+tar -xzf aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz
+cd aip-standard-0.2.0-alpha.1-macos-aarch64
+./bin/aip --version
+```
+
+打开包内 README.md、studio.md 和 portrait.md。标准包渲染另需 Python、Pillow、fontTools 和带 libx264 的 FFmpeg。
+
+## 已知边界
+
+形象迭代保存配方和候选，不训练模型权重。参考音频测量、自动抠图、多姿态与品牌片合成仍在迁移。真实生成质量需要人工验收。请勿在未审核的情况下直接发布素材。

@@ -1,4 +1,4 @@
-# AIP 0.2.0 开发包
+# AIP 0.2.0-alpha.1 预览包
 
 数字人制作请打开包内 studio.md，形象训练请打开包内 portrait.md。以下步骤使用包内 bin/aip，运行手册里的 aip 命令前可执行 `export PATH="$PWD/bin:$PATH"`。先保存人物版本再创建口播任务。品牌视频渲染需要标准包。
 

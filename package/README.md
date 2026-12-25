@@ -9,7 +9,7 @@
 
 在 main 分支运行 Native manual packages。工作流使用 package/native.json 的三个提交号，在 Ubuntu 24.04 x86_64 和 macOS 15 ARM64 构建并解压验收。需为 NATIVE_COMPONENTS_READ 配置仅可读取三个组件仓库内容的令牌。令牌仅用于检出，不写入组件 Git 配置。
 
-公开仓库仅运行验收。私有仓库在两个平台验收成功后下载本次构建的开发包，复核四个归档并生成 native-inventory.json。开发包和清单保留七天。此工作流仅负责开发构建与验收，不创建标签或公开发布。
+在 main 上公开仓库仅运行验收。私有仓库在两个平台验收成功后下载本次构建的开发包，复核四个归档并生成 native-inventory.json。开发包和清单保留七天。普通构建不创建标签或发布版本。
 
 ### 双平台版本清单
 
@@ -23,3 +23,8 @@ python3 -m ci.check_native --inventory artifacts/native/*.tar.gz > artifacts/nat
 ## 数字人手册与验收范围
 
 两种原生包都包含 README.md、studio.md 和 portrait.md，分别来自 package/native-guide.md 与固定版本的 AIP 制作、形象手册。仓库内另有[完整操作示例](../manual/003-数字人制作与迭代.md)。标准包验收先生成静音样例，分别测试制作流程和 AIM 品牌渲染。报告中的成片摘要对应组合交付样例，品牌渲染与候选测试结果见执行日志。
+
+
+## Alpha 预发布
+
+确认公开范围后，使用已审核的提交创建 v0.2.0-alpha.1 标签。在此标签上手动启动 Native manual packages，勾选 publish_alpha 会公开两个平台的核心包与标准包，包括 AIK、AIV 和 render.py。需要配置 NATIVE_COMPONENTS_READ。仅发布核心包时请勿勾选。发布任务验证四包清单及校验文件后创建 GitHub Pre-release，不更新 Latest。说明见[预发布说明](alpha.md)。

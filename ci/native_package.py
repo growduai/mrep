@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "artifacts/package-target"
 OUT = ROOT / "artifacts/native"
 HOST = {("Darwin", "arm64"): "macos-aarch64", ("Linux", "x86_64"): "linux-x86_64"}
-VERSION = "0.2.0-dev"
+VERSION = "0.2.0-alpha.1"
 
 
 def digest(path):
@@ -102,7 +102,7 @@ def package(edition, refs, host):
             shutil.copyfile(fonts / "AIVSansCJKSC-Regular.otf", video / "subtitle.otf")
             shutil.copyfile(fonts / "SOURCE.json", video / "SOURCE.json")
         files = {str(p.relative_to(root)): digest(p) for p in sorted(root.rglob("*")) if p.is_file()}
-        (root / "manifest.json").write_text(json.dumps(dict(version=VERSION, channel="manual",
+        (root / "manifest.json").write_text(json.dumps(dict(version=VERSION, channel="alpha",
             edition=edition, host=host, components=refs, files=files), indent=2) + "\n")
         archive = Path(tmp) / f"{name}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:

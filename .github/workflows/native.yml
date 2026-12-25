@@ -1,13 +1,18 @@
 name: Native manual packages
 on:
   workflow_dispatch:
+    inputs:
+      publish_alpha:
+        description: 'Publish both core and standard archives including AIK, AIV and render.py to the public prerelease'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   native:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha)
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +78,7 @@ jobs:
           bash test/check_package.sh artifacts/native/aip-core-*.tar.gz
           NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz
       - uses: actions/upload-artifact@v4
-        if: github.event.repository.private
+        if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha)
         with:
           name: native-${{ matrix.os }}-${{ github.run_id }}
           overwrite: true
@@ -83,7 +88,9 @@ jobs:
 
   inventory:
     needs: native
-    if: github.event.repository.private
+    permissions:
+      contents: write
+    if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -106,3 +113,19 @@ jobs:
           path: artifacts/native-inventory.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish verified alpha archives
+        if: github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd artifacts/verified
+          cat */*.tar.gz.sha256 | sort -k2 > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 4
+          test "$(jq -r .version ../native-inventory.json)" = "${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --latest=false --title "AIP $GITHUB_REF_NAME" \
+            --notes-file ../../package/alpha.md */*.tar.gz */*.tar.gz.sha256 SHA256SUMS ../native-inventory.json
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets,isPrerelease,isDraft \
+            | jq -e '.isPrerelease and (.isDraft | not) and (.assets | length == 10)'

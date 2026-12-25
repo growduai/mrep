@@ -6,17 +6,17 @@
 
 ## 安装与检查
 
-本手册适用于含形象配方、候选对照和素材包导出的 AIP 0.2.0-dev 构建。下载与系统匹配的压缩包和同名 .sha256 文件。在下载目录打开终端。以下示例使用 Apple Silicon 试用包。
+本手册适用于含形象配方、候选对照和素材包导出的 AIP 0.2.0-alpha.1 构建。下载与系统匹配的压缩包和同名 .sha256 文件。在下载目录打开终端。以下示例使用 Apple Silicon 标准包。
 
 ```bash
-shasum -a 256 -c aip-portrait-macos-arm64.tar.gz.sha256
+shasum -a 256 -c aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz.sha256
 ```
 
 看到 OK 后解压到新目录。进入含 bin/aip 的目录后，在同一终端执行以下命令。
 
 ```bash
-tar -xzf aip-portrait-macos-arm64.tar.gz
-cd aip-portrait
+tar -xzf aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz
+cd aip-standard-0.2.0-alpha.1-macos-aarch64
 export PATH="$PWD/bin:$PATH"
 aip presentation studio Teacher portrait-recipe --help
 aip presentation studio Teacher portrait-compare --help
@@ -33,4 +33,4 @@ aip presentation bundle --help
 | 导出完整数字人 | 再准备单行品牌名、标识 PNG、片头和片尾 MP4 |
 | 生成新候选 | 配置相应服务，先检查提示词与费用，再允许远程调用 |
 
-试用包提供数字人制作和素材导出。将数字人用于课程视频还需[标准包与视频能力](../package/native-guide.md)。人物交付 ZIP 只包含选定版本，继续迭代请保留工作区。
+核心包和标准包均提供数字人制作和素材导出。将数字人用于课程视频还需[标准包与视频能力](../package/native-guide.md)。人物交付 ZIP 只包含选定版本，继续迭代请保留工作区。

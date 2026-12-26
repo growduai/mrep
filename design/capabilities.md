@@ -45,7 +45,7 @@ flowchart LR
 4. 一次进程读取一个 UTF-8 JSON 对象。标准输出只写一个响应，诊断写标准错误。宿主核对协议、请求号、输出目录和 SHA-256，记录回执。详见[完整信封](../docs/009-能力接口与工作区.md)。
 5. 任务步骤完成与业务审核分开记录。已完成步骤按回执恢复，退回后创建新步骤或任务，禁止覆盖已确认的调用。
 
-## 3. 新能力交付规范（拟定）
+## 3. 新能力交付规范
 
 每个扩展交付独立安装目录、可执行入口、依赖说明、操作说明和离线测试样本。示例为 AID 适配包，版本仅作示例。
 
@@ -67,7 +67,7 @@ permissions = ["input.read", "output.write"]
 
 操作与权限使用小写字母、数字、点或下划线。新增操作优先使用“对象.动作”。保持 v1 信封，业务参数放 options，业务结果用 artifacts 引用文件。新增字段不得改变现有含义。破坏通信兼容性时升级协议。操作登记属于 AIP 应用层设计，不假设 v1 已支持自动生成界面。
 
-### AID 图文适配
+### AID 图文适配（已实现 wechat）
 
 ```mermaid
 flowchart LR
@@ -95,6 +95,7 @@ flowchart LR
 - 每次处理一个平台、一篇文档和零到多张已授权图片。缺图返回 `ASSET_MISSING`，不支持的平台返回 `PLATFORM_UNSUPPORTED`。超限时返回 `LIMIT_EXCEEDED` 和需修改的位置，禁止静默截断。
 - 成功必须返回一个 `article_bundle`（ZIP）及一个 `preview`（本地 HTML）。包内 manifest.json 列出平台、标题、正文与资源相对路径及摘要。预览必须来自同一份正文，隔离展示，禁止脚本与远端加载。
 - 本操作只做本地转换，不接收账号或触发上传。AIP 校验包内路径与文件清单，绑定审核到包摘要。AID 与 AIV 均通过 AIP 交接产物，不读取彼此工作目录。
+- 实现状态：AID 仓 `adapter/aid_adapter.py` 已按本节交付，`platform` 目前只接受 `wechat`，其他平台返回 `PLATFORM_UNSUPPORTED`。本地图片必须作为 `image` 输入一并声明。Windows 的入口是 `bin/aid-adapter.cmd`。已用 AIP 的 `capability discover`、`install`、`grant`、`enable`、`invoke` 在 Windows 上走通，产物摘要经 AIP 校验。头条号与 AIP 侧的操作登记、任务编排尚未接入。
 
 ## 4. AIU 分发契约（拟定）
 

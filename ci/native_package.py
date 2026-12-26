@@ -1,6 +1,7 @@
 """Build pinned manual native packages and smoke test their extracted contents."""
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -13,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "artifacts/package-target"
 OUT = ROOT / "artifacts/native"
 HOST = {("Darwin", "arm64"): "macos-aarch64", ("Linux", "x86_64"): "linux-x86_64"}
-VERSION = "0.2.0-alpha.1"
+# Windows 目前只提供核心包：aip 与 aif。aik、aiv 尚未在 Windows 验收。
+WINDOWS = "windows-x86_64"
+VERSION = "0.2.0-alpha.2"
 
 
 def digest(path):
@@ -21,16 +24,31 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def binary(name):
+    return name + (".exe" if platform.system() == "Windows" else "")
+
+
+def git(repo, *args):
+    return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+
 def build(name, revision):
     repo = ROOT / "repo" / name
-    def git(*args):
-        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
-    if git("rev-parse", "HEAD") != revision or git("status", "--porcelain"):
+    if git(repo, "rev-parse", "HEAD") != revision or git(repo, "status", "--porcelain"):
         raise ValueError(f"Unexpected revision or dirty tree: {name}")
     if tomllib.loads((repo / "Cargo.toml").read_text())["package"]["version"] != VERSION:
         raise ValueError(name)
-    subprocess.run(["cargo", "build", "--release", "--locked", "--target-dir", TARGET],
+    subprocess.run(["cargo", "build", "--release", "--locked", "--target-dir", str(TARGET)],
                    cwd=repo, check=True)
+
+
+def smoke_env(tmp):
+    # 只保留系统启动所需变量，不继承用户 PATH，确保包内程序不依赖本机工具。
+    if platform.system() == "Windows":
+        keep = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "COMSPEC") if k in os.environ}
+        keep["TEMP"] = keep["TMP"] = str(tmp)
+        return keep
+    return {"PATH": "", "HOME": str(tmp)}
 
 
 def verify(archive, name, edition):
@@ -60,19 +78,23 @@ def verify(archive, name, edition):
             if digest(root / rel) != expected:
                 raise ValueError(rel)
         ws = Path(tmp) / "workspace"
-        def core(*args):
-            return subprocess.check_output([root / "bin/aip", "--workspace", ws, *args],
-                                           cwd=tmp, env={"PATH": "", "HOME": tmp}, text=True)
-        if core("--version").strip() != f"aip {VERSION}":
+        env = smoke_env(tmp)
+        def run(tool, *args):
+            return subprocess.check_output([root / "bin" / binary(tool), "--workspace", ws, *args],
+                                           cwd=tmp, env=env, text=True, encoding="utf-8")
+        if run("aip", "--version").strip() != f"aip {VERSION}":
             raise ValueError("Unexpected binary version")
-        core("workspace", "init", "--path", ws)
-        core("person", "create", "--name", "Fixture", "--bio", "Demo")
+        run("aip", "workspace", "init", "--path", ws)
+        run("aip", "person", "create", "--name", "Fixture", "--bio", "Demo")
+        if (root / "bin" / binary("aif")).exists():
+            if run("aif", "--version").strip() != f"aif {VERSION}":
+                raise ValueError("Unexpected aif version")
         if edition == "standard":
             for component in ("aik", "aiv"):
-                core("capability", "install", root / "extensions" / component)
+                run("aip", "capability", "install", root / "extensions" / component)
                 for perm in ("input.read", "output.write"):
-                    core("capability", "grant", component, perm)
-                core("capability", "enable", component)
+                    run("aip", "capability", "grant", component, perm)
+                run("aip", "capability", "enable", component)
         elif (root / "extensions").exists():
             raise ValueError("Unexpected extensions")
 
@@ -82,10 +104,13 @@ def package(edition, refs, host):
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         root = Path(tmp) / name
         (root / "bin").mkdir(parents=True)
-        shutil.copy2(TARGET / "release/aip", root / "bin/aip")
+        shutil.copy2(TARGET / "release" / binary("aip"), root / "bin" / binary("aip"))
         shutil.copyfile(ROOT / "package/native-guide.md", root / "README.md")
         for guide in ("studio.md", "portrait.md"):
             shutil.copyfile(ROOT / "repo/aip/docs" / guide, root / guide)
+        if host == WINDOWS:
+            shutil.copy2(TARGET / "release" / binary("aif"), root / "bin" / binary("aif"))
+            shutil.copyfile(ROOT / "repo/aif/README.md", root / "aif.md")
         if edition == "standard":
             for component in ("aik", "aiv"):
                 repo = ROOT / "repo" / component
@@ -101,7 +126,8 @@ def package(edition, refs, host):
             shutil.copyfile(ROOT / "repo/aiv/adapters/render.py", video / "render.py")
             shutil.copyfile(fonts / "AIVSansCJKSC-Regular.otf", video / "subtitle.otf")
             shutil.copyfile(fonts / "SOURCE.json", video / "SOURCE.json")
-        files = {str(p.relative_to(root)): digest(p) for p in sorted(root.rglob("*")) if p.is_file()}
+        files = {str(p.relative_to(root)).replace(os.sep, "/"): digest(p)
+                 for p in sorted(root.rglob("*")) if p.is_file()}
         (root / "manifest.json").write_text(json.dumps(dict(version=VERSION, channel="alpha",
             edition=edition, host=host, components=refs, files=files), indent=2) + "\n")
         archive = Path(tmp) / f"{name}.tar.gz"
@@ -115,10 +141,15 @@ def package(edition, refs, host):
 
 
 if __name__ == "__main__":
-    host = HOST[platform.system(), platform.machine()]
+    host = HOST.get((platform.system(), platform.machine()))
     OUT.mkdir(parents=True, exist_ok=True)
     refs = json.loads((ROOT / "package/native.json").read_text())
-    for component in ("aip", "aik", "aiv"):
-        build(component, refs[component])
-    package("core", {"aip": refs["aip"]}, host)
-    package("standard", refs, host)
+    if host is None and platform.system() == "Windows" and platform.machine().lower() in ("amd64", "x86_64"):
+        build("aip", refs["aip"])
+        build("aif", refs["aif"])
+        package("core", {"aip": refs["aip"], "aif": refs["aif"]}, WINDOWS)
+    else:
+        for component in ("aip", "aik", "aiv"):
+            build(component, refs[component])
+        package("core", {"aip": refs["aip"]}, host)
+        package("standard", refs, host)

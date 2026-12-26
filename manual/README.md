@@ -10,17 +10,17 @@
 
 ## 安装与检查
 
-本手册适用于含形象配方、候选对照和素材包导出的 AIP 0.2.0-alpha.1 构建。下载与系统匹配的压缩包和同名 .sha256 文件。在下载目录打开终端。以下示例使用 Apple Silicon 标准包。
+本手册适用于含形象配方、候选对照和素材包导出的 AIP 0.2.0-alpha.2 构建。下载与系统匹配的压缩包和同名 .sha256 文件。在下载目录打开终端。以下示例使用 Apple Silicon 标准包。
 
 ```bash
-shasum -a 256 -c aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz.sha256
+shasum -a 256 -c aip-standard-0.2.0-alpha.2-macos-aarch64.tar.gz.sha256
 ```
 
 看到 OK 后解压到新目录。进入含 bin/aip 的目录后，在同一终端执行以下命令。
 
 ```bash
-tar -xzf aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz
-cd aip-standard-0.2.0-alpha.1-macos-aarch64
+tar -xzf aip-standard-0.2.0-alpha.2-macos-aarch64.tar.gz
+cd aip-standard-0.2.0-alpha.2-macos-aarch64
 export PATH="$PWD/bin:$PATH"
 aip presentation studio Teacher portrait-recipe --help
 aip presentation studio Teacher portrait-compare --help

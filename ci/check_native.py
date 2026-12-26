@@ -5,7 +5,7 @@ import argparse
 import tarfile
 from pathlib import Path
 
-from ci.native_package import ROOT, HOST, VERSION, digest
+from ci.native_package import ROOT, HOST, WINDOWS, VERSION, digest
 
 
 def check(path):
@@ -18,9 +18,14 @@ def check(path):
         root = path.name.removesuffix(".tar.gz")
         manifest = json.load(archive.extractfile(root + "/manifest.json"))
         edition, host = manifest["edition"], manifest["host"]
-        if host not in HOST.values() or root != f"aip-{edition}-{VERSION}-{host}":
+        if host not in (*HOST.values(), WINDOWS) or root != f"aip-{edition}-{VERSION}-{host}":
             raise ValueError("platform or filename")
-        if edition == "core":
+        if host == WINDOWS and edition != "core":
+            raise ValueError("windows only ships core")
+        if edition == "core" and host == WINDOWS:
+            pins = {"aip": pins["aip"], "aif": pins["aif"]}
+            files = {"bin/aip.exe", "bin/aif.exe", "README.md", "aif.md", "studio.md", "portrait.md"}
+        elif edition == "core":
             pins = {"aip": pins["aip"]}
         elif edition == "standard":
             for name in ("aik", "aiv"):
@@ -31,7 +36,8 @@ def check(path):
         expected = {"version": VERSION, "channel": "alpha", "edition": edition,
                     "host": host, "components": pins, "files": {}}
         allowed = {root + "/" + f for f in files | {"manifest.json"}}
-        dirs = {str(p) for f in allowed for p in Path(f).parents if str(p) != "."}
+        # 按 "/" 切分，避免 Windows 上 Path 产生反斜杠。
+        dirs = {"/".join(f.split("/")[:i]) for f in allowed for i in range(1, len(f.split("/")))}
         seen = set()
         for entry in archive:
             if entry.name in seen:
@@ -55,8 +61,9 @@ def check(path):
 def inventory(paths):
     packages = [check(path) for path in paths]
     required = {(edition, host) for edition in ("core", "standard") for host in HOST.values()}
-    if len(packages) != len(required) or {(p["edition"], p["host"]) for p in packages} != required:
-        raise ValueError("expected one core and one standard package per platform")
+    got = {(p["edition"], p["host"]) for p in packages}
+    if len(packages) != len(got) or not required <= got or got - required - {("core", WINDOWS)}:
+        raise ValueError("expected core and standard per platform, optional windows core")
     return {"version": VERSION, "channel": "alpha",
             "components": json.loads((ROOT / "package/native.json").read_text()),
             "packages": sorted(packages, key=lambda p: p["name"])}

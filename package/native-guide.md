@@ -1,4 +1,4 @@
-# AIP 0.2.0-alpha.1 预览包
+# AIP 0.2.0-alpha.2 预览包
 
 数字人制作请打开包内 studio.md，形象训练请打开包内 portrait.md。以下步骤使用包内 bin/aip，运行手册里的 aip 命令前可执行 `export PATH="$PWD/bin:$PATH"`。先保存人物版本再创建口播任务。品牌视频渲染需要标准包。
 
@@ -19,7 +19,7 @@ export AIP_WORKSPACE="$HOME/aip-demo"
 ./bin/aip presentation studio Teacher doctor
 ```
 
-核心包只含 AIP。标准包附带文档能力 aik 和视频能力 aiv。按需安装可信组件，下面以 aik 为例。
+Windows 核心包另有 bin\aif.exe，是同一工作区的本机 Web 界面，运行后打开终端输出的地址，说明见包内 aif.md。macOS 与 Linux 核心包只含 AIP。标准包附带文档能力 aik 和视频能力 aiv。按需安装可信组件，下面以 aik 为例。
 
 ```bash
 ./bin/aip capability install "$PWD/extensions/aik"

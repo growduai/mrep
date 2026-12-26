@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   native:
-    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha)
+    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha)
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +78,7 @@ jobs:
           bash test/check_package.sh artifacts/native/aip-core-*.tar.gz
           NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz
       - uses: actions/upload-artifact@v4
-        if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha)
+        if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha)
         with:
           name: native-${{ matrix.os }}-${{ github.run_id }}
           overwrite: true
@@ -90,7 +90,7 @@ jobs:
     needs: native
     permissions:
       contents: write
-    if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha)
+    if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -115,7 +115,7 @@ jobs:
           retention-days: 7
 
       - name: Publish verified alpha archives
-        if: github.ref == 'refs/tags/v0.2.0-alpha.1' && inputs.publish_alpha
+        if: github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -23,7 +23,7 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 ## 下一步
 
 - 按[开发计划](docs/010-v0.2.0开发计划.md)验收声音、图片和品牌视频工具的在线生成与跨平台构建，验证同一人物从新建到品牌成片的完整过程。
-- AIP 0.2.0-alpha.1 的 macOS arm64 与 Linux x86_64 核心包、标准包均已通过本地解压验收，Linux 采用 Docker。见[预发布说明](package/alpha.md)。
+- v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
 - 独立验证中文字体、扩展授权和失败恢复。分发需要单独授权。
 

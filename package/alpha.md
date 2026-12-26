@@ -1,4 +1,4 @@
-# AIP v0.2.0-alpha.1
+# AIP v0.2.0-alpha.2
 
 本次预发布面向数字人制作与离线验收。建议先用独立工作区试用，保留已有工作区备份。
 
@@ -11,10 +11,12 @@
 
 Apple Silicon 选择 macos-aarch64，Linux x86_64 选择 linux-x86_64。只制作数字人可选 core，文档和视频任务选 standard。下载归档和同名 .sha256，在同一目录校验。以下示例适用于 Apple Silicon。
 
+Windows x86_64 目前只有 core 包，包含 aip.exe 和 AIF 本机 Web 界面 aif.exe。解压后运行 bin\aif.exe 打开工作台，在「制作」页按声音、形象、品牌名、标识、片头、片尾的顺序预览并确认候选，六项有效后保存人物提交。aik、aiv 与 render.py 尚未在 Windows 验收。
+
 ```bash
-shasum -a 256 -c aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz.sha256
-tar -xzf aip-standard-0.2.0-alpha.1-macos-aarch64.tar.gz
-cd aip-standard-0.2.0-alpha.1-macos-aarch64
+shasum -a 256 -c aip-standard-0.2.0-alpha.2-macos-aarch64.tar.gz.sha256
+tar -xzf aip-standard-0.2.0-alpha.2-macos-aarch64.tar.gz
+cd aip-standard-0.2.0-alpha.2-macos-aarch64
 ./bin/aip --version
 ```
 

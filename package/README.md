@@ -4,6 +4,8 @@
 
 在 macOS arm64 或 Linux x86_64 使用 Python 3.12 以上和 Rust 工具链，按 native.json 检出三个组件并保持干净。运行 `python3 ci/native_package.py` 在 artifacts/native 中生成两个手动包和 SHA-256 文件。运行 `NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*-macos-aarch64.tar.gz` 验证 macOS 标准包。其他平台请替换文件名中的平台标识。指定 NATIVE_REPORT_DIR 后，标准包回归通过时会在该目录写入同名 .report.json，省略时仅打印报告。私有仓库 CI 随包上传报告。报告使用合成样例，人工审核和真实录音需另行验收。测试需 jq、OpenSSL、Pillow、fontTools、FFmpeg 和 ffprobe。
 
+Windows x86_64 用 Rust 1.89 与 MinGW-w64（或带 Build Tools 的 MSVC）运行同一脚本，只生成核心包，内含 aip 与 aif，当前不含 aik、aiv。aif 需先执行 `npm --prefix repo/aif/web ci && npm --prefix repo/aif/web run build`。清单校验允许在四个双平台包之外附加 Windows 核心包。
+
 ### GitHub Actions 手动构建
 
 在 main 分支运行 Native manual packages。工作流使用 package/native.json 的三个提交号，在 Ubuntu 24.04 x86_64 和 macOS 15 ARM64 构建并解压验收。需为 NATIVE_COMPONENTS_READ 配置仅可读取三个组件仓库内容的令牌。令牌仅用于检出，不写入组件 Git 配置。
@@ -26,4 +28,4 @@ python3 -m ci.check_native --inventory artifacts/native/*.tar.gz > artifacts/nat
 
 ## Alpha 预发布
 
-确认公开范围后，使用已审核的提交创建 v0.2.0-alpha.1 标签。在此标签上手动启动 Native manual packages，勾选 publish_alpha 会公开两个平台的核心包与标准包，包括 AIK、AIV 和 render.py。需要配置 NATIVE_COMPONENTS_READ。仅发布核心包时请勿勾选。发布任务验证四包清单及校验文件后创建 GitHub Pre-release，不更新 Latest。说明见[预发布说明](alpha.md)。
+确认公开范围后，使用已审核的提交创建 v0.2.0-alpha.2 标签。在此标签上手动启动 Native manual packages，勾选 publish_alpha 会公开两个平台的核心包与标准包，包括 AIK、AIV 和 render.py。需要配置 NATIVE_COMPONENTS_READ。仅发布核心包时请勿勾选。发布任务验证四包清单及校验文件后创建 GitHub Pre-release，不更新 Latest。说明见[预发布说明](alpha.md)。

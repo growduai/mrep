@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIP 能力交互演示</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5fa;color:#192642;font:16px/1.7 system-ui;margin:0}
+main{max-width:990px;margin:auto;padding:4vw}header,section{padding:24px;border-radius:18px;background:white;margin:16px 0}
+header{background:#192642;color:white}h1,h2{margin:6px 0}small{color:#65718a}header small{color:#a7dede}
+button{font:inherit;padding:9px 16px;border-radius:9px;border:1px solid #ced7e4;background:white;color:#263654;cursor:pointer;margin:4px}
+button:hover{outline:2px solid #54baa5}button:first-child{background:#14685f;color:white;border-color:#14685f}
+nav,article{display:flex;gap:12px}nav div{background:#e3e9f2;flex:1;text-align:center;border-radius:10px;padding:14px 0}
+.done{background:#d3ede6;color:#116359}.now{background:#4949a3;color:white}
+section{flex:2;min-width:0}section+section{flex:1}li{font-size:14px;padding:5px 0}
+code{overflow-wrap:anywhere;color:#4949a3}
+@media(max-width:680px){article{display:block}nav{font-size:13px;gap:4px}section{padding:16px}}
+</style>
+<main>
+<header><small>AIP　/　能力交互设计　·　离线模拟</small><h1>一份讲义，两条制作路径</h1>林知夏　·　光的折射.md　·　无需账号，无真实调用</header>
+<p>选择路径开始或重置演示</p>
+<p><button onclick="start(false)">AID 图文</button><button onclick="start(true)">AIV 视频</button></p>
+<nav id="road"></nav>
+<article><section id="panel" aria-live="polite"></section><section><small>本轮调用记录</small><ol id="events"></ol><b id="count"></b></section></article>
+<a href="aip.html">返回人物工作台</a>
+</main>
+<script>
+let video,log,writes
+const el=id=>document.getElementById(id)
+function start(v){video=v;log=[];writes=0;step('plan')}
+function step(s){
+ const file=video?'lesson.mp4':'article.zip'
+ const states={
+ plan:[0,'确认执行计划',video?'拟口播 → 审核 → 配音 → 分镜与渲染':'适配公众号排版 → 检查图片 → 生成预览','AIP · 固定人物和来源',[['开始制作',video?'script':'preview']]],
+ script:[1,'口播待审核','筷子没有弯。光从水里斜射到空气中时改变了方向。','AIV · script.propose',[['通过并绑定同稿录音','preview'],['退回修改','plan']]],
+ preview:[2,video?'成片待审核':'图文待审核',file+' · 筷子为什么看起来弯了？',video?'AIV · storyboard.plan → video.render':'AID · article.adapt',[['通过审核','local'],['退回修改','plan']]],
+ local:[3,'本地交付完成',file+' 已就绪。可在此结束，或继续进行分发预检。','AIP · 本地交付',[['分发预检','check']]],
+ check:[4,'确认对外发布','演示平台 · 微光课堂 · 公开 · '+file+'。许可及账号检查通过。','AIU · publish.check',[['确认提交','pending'],['提交并模拟超时','unknown'],['取消发布','local']]],
+ unknown:[4,'结果未知','平台可能已收件。禁止再次提交，请按发布意图查询。','AIU · publish.submit 超时',[['查询平台状态','found']]],
+ pending:[4,'平台已受理','对象 item-82 正在审核。','AIU · publish.submit',[['查询平台状态','published']]],
+ found:[4,'找到受理记录','对象 item-82 正在审核，无需重发。','AIU · publish.status',[['再次查询','published']]],
+ published:[5,'已发布','平台已确认 item-82 发布成功。','AIU · publish.status',[]]
+ }
+ const [i,title,desc,op,actions]=states[s]
+ if(s==='pending'||s==='unknown')writes++
+ log.push(op)
+ el('road').innerHTML=['AIP 计划',video?'AIV 视频':'AID 图文','审核','交付','AIU 分发'].map((n,k)=>'<div class="'+(k<i?'done':k===i?'now':'')+'">'+n+'</div>').join('')
+ el('panel').innerHTML='<code>'+op+'</code><h2>'+title+'</h2><p>'+desc+'</p>'
+ const box=document.createElement('div')
+ for(const [label,target] of actions){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>step(target);box.append(b)
+ }
+ el('panel').append(box)
+ el('events').innerHTML=log.map(x=>'<li>'+x+'</li>').join('')
+ el('count').textContent='外部提交模拟次数　'+writes
+}
+start(false)
+</script>
+</html>

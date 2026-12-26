@@ -4,7 +4,7 @@
 
 开发版支持[统一制作入口与模型配置](manual/workshop.md)。用 `aip presentation studio Teacher models` 查看当前分支的模型，open 打开已保存版本，make 制作素材，collect 回写候选。
 
-[产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [设计](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
+[产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
 ## 数字人制作
 
@@ -13,6 +13,8 @@
 当前主线是将 AIM 全部能力迁入 AIP，先验收单一 Person 的人格、声音、图片、视频。L01-03 保留为有声分镜预览，未发布。
 
 AIP 的 [presentation bundle](repo/aip/docs/studio.md) 已通过 Studio 和口播离线回归。Growdu 样例包已核对摘要和解码，复用旧人格、形象、头像作为标识、品牌片头片尾及 L01-03 本地降速样音，未更改原任务绑定。尚未同步已打包的安装版。
+
+AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作完成本地导入、预览、逐项确认、选回历史候选和保存提交。Windows 上 aip 与 aif 已用 Rust 1.89 + MinGW-w64 通过 fmt、clippy、全部测试和 Edge 浏览器验收，工作区写锁改用 LockFileEx。远程生成、片头片尾合成和制作任务仍在 CLI 中执行。
 
 ## AIP 素材工具迁移
 
@@ -27,4 +29,5 @@ AIP 的 [presentation bundle](repo/aip/docs/studio.md) 已通过 Studio 和口�
 
 ## 仓库同步
 
+- 2026-12-26：aip 补齐 Windows 写锁、授权路径匹配和旧配置相对路径解析；aif 新增素材工作室接口与页面，子仓库提交见各自 git 日志。
 - 2026-12-26：登记 [aif](repo/aif)（AIP 的单机 Web 界面），并确认 [aip](repo/aip)、[aid](repo/aid)、[aiv](repo/aiv) 已检出，见[仓库索引](repo/index.md)。子仓库为独立 git 仓库，源码不入库。

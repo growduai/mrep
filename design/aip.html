@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIP · 数字人工作台原型</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6fa;color:#20253c;font:15px/1.7 system-ui,"Microsoft Yahei";display:grid;grid-template-columns:226px 1fr;min-height:100vh}
+aside{background:#171c34;color:white;padding:28px 18px}
+strong{font:bold 26px system-ui;letter-spacing:2px}
+small,p{color:#636980}aside small{color:#b6bad0;display:block;margin:22px 8px 8px}
+button,input,select,textarea{font:inherit;color:inherit;padding:9px 15px;background:white;border:1px solid #dcdfec;border-radius:10px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#8470f9}button:disabled{opacity:.46;cursor:default}
+aside button,aside select{background:transparent;border-color:transparent;text-align:left;width:100%;margin:3px 0;color:#ced2e6}
+aside select{background:#292f4b;color:white}
+.active,.primary{background:#6049d8;color:white;border-color:transparent}
+main{width:min(100%,1080px);margin:0 auto;padding:32px 5%;min-width:0;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+section{background:white;border:1px solid #e2e4ef;border-radius:18px;padding:24px;margin:16px 0}
+h1,h2,h3{line-height:1.4;margin:12px 0}h1{font-size:28px}
+.hero{background:linear-gradient(115deg,#e5e1ff,#f0efff 55%,#d2e7ff);display:flex;align-items:center;gap:6%;overflow:hidden;padding:0 5%}
+.hero div{padding:24px 0}
+svg{width:32%;max-width:225px;align-self:end}
+em{font:600 13px system-ui;color:#5343ac;background:#f0edff;border-radius:20px;padding:5px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid section{margin:0}
+.line{padding:14px 0;border-bottom:1px solid #eee}
+input,textarea{width:100%;margin:10px 0;resize:vertical}
+progress{width:100%;accent-color:#654ad7}
+.msg{margin:16px 0 16px auto;width:fit-content;background:#eeebff;padding:12px 18px;border-radius:14px}
+.chosen{border:2px solid #634bde;background:#f3f1ff}
+@media(max-width:760px){body{display:block}aside,main,section{padding:16px}aside button,aside select{width:auto;padding:6px}aside small{display:none}strong{font-size:19px}nav{display:flex;overflow:auto;white-space:nowrap}.grid{grid-template-columns:1fr}.hero svg{display:none}}
+</style>
+<aside id="side"></aside><main id="view"></main>
+<script>
+const names=['人物首页','对话与讲稿','素材工作室','素材交付']
+const steps=['声音','形象','品牌名','标识','片头','片尾']
+const choices=[['清朗 · 1.0 倍速','沉稳 · 0.9 倍速'],['靛蓝衬衫','松绿衬衫'],['微光课堂','好奇课堂'],['圆形标识','方形标识'],['渐入 · 3 秒','推近 · 5 秒'],['课程回顾','下期预告']]
+const portrait=i=>`<svg viewBox="0 0 220 205" aria-hidden="true">
+<circle cx="110" cy="119" r="92" fill="#fff" opacity=".68"/>
+<path d="M48 160Q35 14 109 20Q185 14 175 164Z" fill="#25263f"/>
+<path d="M19 212Q32 147 109 147Q188 147 201 212" fill="${i?'#257a76':'#5746b6'}"/>
+<path d="M88 126V157Q111 187 132 157V126" fill="#e3a385"/>
+<rect x="65" y="45" width="90" height="101" rx="45" fill="#ffc9a6"/>
+<path d="M56 89Q47 21 110 25Q166 20 164 88Q144 79 128 52Q103 79 56 89" fill="#25263f"/>
+<g fill="none" stroke="#342b45" stroke-width="3"><circle cx="88" cy="98" r="17"/><circle cx="132" cy="98" r="17"/><path d="M105 96H115M101 123Q110 131 119 123"/></g>
+<circle cx="89" cy="98" r="3"/><circle cx="131" cy="98" r="3"/>
+<path d="M85 149L110 170L92 186L71 155M135 149L110 170L128 186L149 155" fill="white"/></svg>`
+function person(name,bio){
+ return {name,bio,published:'',pick:Array(6).fill(0),ok:Array(6).fill(false),drafts:[],approved:false}
+}
+const people=[person('林知夏','面向中学生的科学讲师。用生活中的小实验解释物理现象，先提问，再给出解释。')]
+let p=people[0],page=0,step=0,receipt=''
+p.published=p.bio
+p.ok.fill(true,0,4)
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const btn=(text,action,cls='',disabled=false)=>`<button class="${cls}" onclick="${action}" ${disabled?'disabled':''}>${text}</button>`
+function go(n){page=n;receipt='';render()}
+function change(i){p=people[i];step=0;go(0)}
+function createPerson(){
+ const name=document.querySelector('#who').value.trim()
+ if(!name||people.some(x=>x.name===name)){document.querySelector('#error').textContent='请填写未使用的人物名称';return}
+ people.push(person(name,''));change(people.length-1)
+}
+function home(){
+ return `<section class="hero"><div><em>主分支 · main</em><h1>${esc(p.name)}</h1>
+ <p>${esc(p.published||'先写下角色、受众和表达方式。')}</p>
+ ${btn('开始对话 →','go(1)','primary')}</div>${portrait(p.pick[1])}</section>
+ <div class="grid"><section><small>素材工作室</small><h2>${p.ok.filter(Boolean).length} / 6 项已确认</h2>
+ <progress max="6" value="${p.ok.filter(Boolean).length}"></progress>
+ <p>${steps.filter((_,i)=>!p.ok[i]).join('、')||'素材齐备'} ${p.ok.includes(false)?'待确认':''}</p>
+ ${btn('查看素材','step=Math.max(0,p.ok.indexOf(false));go(2)')}</section>
+ <section><small>人格设定</small><h2>${p.bio===p.published&&p.published?'已发布':'草稿'}</h2>
+ <textarea aria-label="人格设定" rows="3" onchange="p.bio=this.value" oninput="p.bio=this.value;this.previousElementSibling.textContent='草稿'">${esc(p.bio)}</textarea>
+ ${btn('发布人格','publish()')}</section></div>`
+}
+function publish(){if(!p.bio.trim())return alert('请先填写人格设定');p.published=p.bio.trim();p.bio=p.published;render()}
+function chat(){
+ return `<section><em>示例课程 · 光的折射</em><h2>为什么水里的筷子看起来弯了？</h2>
+ <p>来源 · 物理讲义 / 第 3 节　仅模拟本地改稿</p>
+ ${p.drafts.map(([q,a],i)=>`<div class="msg">${esc(q)}</div><b>${esc(p.name)} · 第 ${i+1} 稿</b><p>${a}</p>`).join('')}
+ ${p.drafts.length? p.approved?'<em>口播已通过 · 可绑定同稿录音</em>':btn('通过口播审核','p.approved=true;render()','primary'):''}
+ <div class="line"></div><p>选择一条示例指令，修订后需重新审核。</p>
+ <div class="row">${btn('写一段课堂开场','revise(0)')}${btn('改成动手实验','revise(1)')}</div></section>`
+}
+function revise(i){
+ p.drafts.push(i?['改成动手实验','拿一个透明杯子，把筷子斜放进去。慢慢加水，从侧面看，筷子在哪里发生了变化？光从水进入空气时改变了方向，所以水下的部分看起来错位了。']:['写一段课堂开场','一根笔直的筷子，放进水里怎么就弯了？其实筷子没变，改变方向的是从水里斜射出来的光。这种现象叫光的折射。'])
+ p.approved=false;render()
+}
+function choose(i){
+ if(p.pick[step]===i)return
+ p.pick[step]=i;p.ok[step]=false
+ if(step<4)p.ok[4]=p.ok[5]=false
+ render()
+}
+function accept(){
+ p.ok[step]=true;step=p.ok.indexOf(false)
+ if(step<0){step=0;go(3)}else render()
+}
+function studio(){
+ const blocked=step>=4&&p.ok.slice(0,4).includes(false)
+ return `<section><div class="row">${steps.map((s,i)=>btn((p.ok[i]?'✓ ':'')+s,'step='+i+';render()',i===step?'active':'')).join('')}</div>
+ <h2>${steps[step]} · ${p.ok[step]?'已确认':'待确认'}</h2>
+ <p>示例片头和片尾引用前四项素材，更改任一项后需重新确认两段视频。</p>
+ <div class="grid">${choices[step].map((c,i)=>btn((step===1?portrait(i)+'<br>':'')+c+(p.pick[step]===i?' ✓':''),'choose('+i+')',p.pick[step]===i?'chosen':'')).join('')}</div>
+ <p>${blocked?'请先确认前四项素材。':'示例仅展示候选信息，不播放音视频。'}</p>
+ ${btn('确认并继续','accept()','primary',blocked)}</section>`
+}
+function delivery(){
+ const missing=steps.filter((_,i)=>!p.ok[i])
+ const ready=p.published&&p.bio===p.published&&!missing.length
+ return `<section><h2>当前交付清单</h2>
+ ${!p.published||p.bio!==p.published?btn('返回发布人格','go(0)'):'<em>人格已发布</em>'}
+ ${missing.length?btn('待确认 · '+missing.join('、'),'step=p.ok.indexOf(false);go(2)'):'<em>六项已确认</em>'}
+ <p>外发前请复核人格全文和六项素材。</p>
+ <b>人格</b><p>${esc(p.published||'尚未发布')}</p>
+ ${steps.map((name,i)=>`<div class="row line"><b>${name}</b><span>${choices[i][p.pick[i]]} · ${p.ok[i]?'已确认':'待确认'}</span></div>`).join('')}
+ <p>${btn('模拟导出 ZIP','deliver()','primary',!ready)}</p>${receipt}</section>`
+}
+function deliver(){receipt='<em>当前素材模拟导出完成 · 未生成文件</em>';render()}
+function create(){return '<section><label>人物名称<input id="who" maxlength="24"></label><p id="error"></p>'+btn('创建人物','createPerson()','primary')+'</section>'}
+function render(){
+ document.querySelector('#side').innerHTML=`<strong>◈ AIP</strong><small>本地工作区</small>
+ <select aria-label="切换人物" onchange="change(this.value)">${people.map((x,i)=>`<option value="${i}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ ${btn('＋ 新建人物','go(4)')}<small>工作台</small><nav>${names.map((n,i)=>btn(n,'go('+i+')',page===i?'active':'')).join('')}</nav>`
+ document.querySelector('#view').innerHTML=`<div class="row"><small>数字人工作台　/　${esc(p.name)}</small><em>交互原型 · 刷新重置</em></div><h1>${names[page]||'新建人物'}</h1>`+[home,chat,studio,delivery,create][page]()
+}
+render()
+</script></html>

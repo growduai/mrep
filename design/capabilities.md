@@ -107,7 +107,7 @@ flowchart LR
 | `publish.submit` | 同一文件及确认参数、发布意图 ID、幂等键，目标账号发布权限 | publish_receipt，含提交状态及可用远端 ID | 允许一次明确授权的提交 |
 | `publish.status` | 意图 ID、账号引用、幂等键及可用远端 ID，只读权限 | publish_receipt，附最近核对时间 | 只查状态，不重发 |
 
-实现状态：AIU 仓 `adapter/aiu_adapter.py` 已交付协议 v1 入口。`publish.check` 已实现：核对交付物摘要、图文包清单完整性、视频大小与时长（需 ffprobe）、账号引用、可见范围和发布确认摘要，输出 `check_report`，不产生任何外部影响；本组件没有图文平台的限额声明，遇到公众号等平台会明确报「平台声明不在本组件」而不是默认通过。`publish.submit` 与 `publish.status` 在账号授权链路交付前返回 `NOT_IMPLEMENTED`。AIP 对登记为外部影响 `publish` 的操作强制要求 `options.confirmation` 带 `intent_id` 与 `idempotency_key`，缺失时在调用前拒绝。
+实现状态：AIU 仓 `adapter/aiu_adapter.py` 已交付协议 v1 入口。`publish.check` 已实现：核对交付物摘要、图文包清单完整性、视频大小与时长（需 ffprobe）、账号引用、可见范围和发布确认摘要，输出 `check_report`，不产生任何外部影响；本组件没有图文平台的限额声明，遇到公众号等平台会明确报「平台声明不在本组件」而不是默认通过。`publish.submit` 与 `publish.status` 在账号授权链路交付前返回 `NOT_IMPLEMENTED`。AIP 的 `app::publish::create_check_task` 只接受已完成审核任务的登记产物，复核摘要后生成带确认摘要（意图 ID 与幂等键）的检查任务；AIF 在产物旁提供入口。AIP 对登记为外部影响 `publish` 的操作强制要求 `options.confirmation` 带 `intent_id` 与 `idempotency_key`，缺失时在调用前拒绝。
 
 v1 按清单整体授权。只读与写入需独立授权时，将 check、status 和 submit 分装为 `aiu_read` 与 `aiu_publish` 两个能力，宿主再逐次检查写入许可。不得仅靠传入布尔值授权。凭据由受信任的账号服务按引用解析，禁止放入请求文件、产物或日志。缺乏可靠隔离时只安装可信程序。
 

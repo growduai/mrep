@@ -2,7 +2,7 @@
 
 从[产品手册](manual/README.md)开始，按[人物形象训练实操](manual/portrait.md)制作主图，或查看[数字人制作与迭代](manual/003-数字人制作与迭代.md)完成声音、品牌和视频交付。
 
-AIP 是产品命令行入口。此工作区用于多仓研发和交付。参阅[总体设计](docs/001-总体架构与仓库划分.md)、[开发计划](docs/010-v0.2.0开发计划.md)、[需求索引](need/README.md)、[设计索引](docs/README.md)和[配置规则](config/README.md)。
+AIP 是产品命令行入口，AIF 是其单机 Web 界面。此工作区用于多仓研发和交付。参阅[总体设计](docs/001-总体架构与仓库划分.md)、[开发计划](docs/010-v0.2.0开发计划.md)、[需求索引](need/README.md)、[设计索引](docs/README.md)和[配置规则](config/README.md)。
 
 ## 目录即流程
 

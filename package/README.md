@@ -2,7 +2,6 @@
 
 核心包包含 AIP。标准包增加 AIK 和 AIV。请先核对固定的 AIP 提交已包含 portrait.md、studio.md 和对应命令。独立试用包的安装方式见[产品手册](../manual/README.md)。
 
-
 在 macOS arm64 或 Linux x86_64 使用 Python 3.12 以上和 Rust 工具链，按 native.json 检出三个组件并保持干净。运行 `python3 ci/native_package.py` 在 artifacts/native 中生成两个手动包和 SHA-256 文件。运行 `NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*-macos-aarch64.tar.gz` 验证 macOS 标准包。其他平台请替换文件名中的平台标识。指定 NATIVE_REPORT_DIR 后，标准包回归通过时会在该目录写入同名 .report.json，省略时仅打印报告。私有仓库 CI 随包上传报告。报告使用合成样例，人工审核和真实录音需另行验收。测试需 jq、OpenSSL、Pillow、fontTools、FFmpeg 和 ffprobe。
 
 ### GitHub Actions 手动构建
@@ -22,7 +21,7 @@ python3 -m ci.check_native --inventory artifacts/native/*.tar.gz > artifacts/nat
 
 ## 数字人手册与验收范围
 
-两种原生包都包含 README.md、studio.md 和 portrait.md，分别来自 package/native-guide.md 与固定版本的 AIP 制作、形象手册。仓库内另有[完整操作示例](../manual/003-数字人制作与迭代.md)。标准包验收先生成静音样例，分别测试制作流程和 AIM 品牌渲染。报告中的成片摘要对应组合交付样例，品牌渲染与候选测试结果见执行日志。
+两种原生包都包含 README.md、studio.md 和 portrait.md，分别来自 package/native-guide.md 与固定版本的 AIP 制作、形象手册。仓库内另有[完整操作示例](../manual/003-数字人制作与迭代.md)。标准包验收先生成静音样例，分别测试制作流程和品牌渲染。报告中的成片摘要对应组合交付样例，品牌渲染与候选测试结果见执行日志。
 
 
 ## Alpha 预发布

@@ -95,9 +95,9 @@ flowchart LR
 - 每次处理一个平台、一篇文档和零到多张已授权图片。缺图返回 `ASSET_MISSING`，不支持的平台返回 `PLATFORM_UNSUPPORTED`。超限时返回 `LIMIT_EXCEEDED` 和需修改的位置，禁止静默截断。
 - 成功必须返回一个 `article_bundle`（ZIP）及一个 `preview`（本地 HTML）。包内 manifest.json 列出平台、标题、正文与资源相对路径及摘要。预览必须来自同一份正文，隔离展示，禁止脚本与远端加载。
 - 本操作只做本地转换，不接收账号或触发上传。AIP 校验包内路径与文件清单，绑定审核到包摘要。AID 与 AIV 均通过 AIP 交接产物，不读取彼此工作目录。
-- 实现状态：AID 仓 `adapter/aid_adapter.py` 已按本节交付，`platform` 目前只接受 `wechat`，其他平台返回 `PLATFORM_UNSUPPORTED`。本地图片必须作为 `image` 输入一并声明。Windows 的入口是 `bin/aid-adapter.cmd`。已用 AIP 的 `capability discover`、`install`、`grant`、`enable`、`invoke` 在 Windows 上走通，产物摘要经 AIP 校验。头条号与 AIP 侧的操作登记、任务编排尚未接入。
+- 实现状态：AID 仓 `adapter/aid_adapter.py` 已按本节交付，`platform` 目前只接受 `wechat`，其他平台返回 `PLATFORM_UNSUPPORTED`。本地图片必须作为 `image` 输入一并声明。Windows 的入口是 `bin/aid-adapter.cmd`。已用 AIP 的 `capability discover`、`install`、`grant`、`enable`、`invoke` 在 Windows 上走通，产物摘要经 AIP 校验。AIP 侧已登记 `article.adapt`（输入形态、平台、审核要求），`app::adapt::create_article_task` 把文件按摘要暂存进任务目录后调用并进入审核门；AIF 可直接新建图文任务并预览产物。头条号尚未接入。
 
-## 4. AIU 分发契约（拟定）
+## 4. AIU 分发契约
 
 一次发布意图只对应一个平台、一个账号和一份已审核的交付物。多平台拆成独立任务。AIU 许可、能力启用、账号授权及本次发布确认分别核对。
 
@@ -106,6 +106,8 @@ flowchart LR
 | `publish.check` | article_bundle 或 video 一份，目标平台、账号引用、可见范围，账号只读权限 | check_report，含可发布性、限制和原因 | 只读检查，不建草稿 |
 | `publish.submit` | 同一文件及确认参数、发布意图 ID、幂等键，目标账号发布权限 | publish_receipt，含提交状态及可用远端 ID | 允许一次明确授权的提交 |
 | `publish.status` | 意图 ID、账号引用、幂等键及可用远端 ID，只读权限 | publish_receipt，附最近核对时间 | 只查状态，不重发 |
+
+实现状态：AIU 仓 `adapter/aiu_adapter.py` 已交付协议 v1 入口。`publish.check` 已实现：核对交付物摘要、图文包清单完整性、视频大小与时长（需 ffprobe）、账号引用、可见范围和发布确认摘要，输出 `check_report`，不产生任何外部影响；本组件没有图文平台的限额声明，遇到公众号等平台会明确报「平台声明不在本组件」而不是默认通过。`publish.submit` 与 `publish.status` 在账号授权链路交付前返回 `NOT_IMPLEMENTED`。AIP 对登记为外部影响 `publish` 的操作强制要求 `options.confirmation` 带 `intent_id` 与 `idempotency_key`，缺失时在调用前拒绝。
 
 v1 按清单整体授权。只读与写入需独立授权时，将 check、status 和 submit 分装为 `aiu_read` 与 `aiu_publish` 两个能力，宿主再逐次检查写入许可。不得仅靠传入布尔值授权。凭据由受信任的账号服务按引用解析，禁止放入请求文件、产物或日志。缺乏可靠隔离时只安装可信程序。
 

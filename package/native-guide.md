@@ -29,6 +29,16 @@ Windows 核心包另有 bin\aif.exe，是同一工作区的本机 Web 界面，�
 ./bin/aip capability list
 ```
 
+图文适配与分发检查是 Python 组件，安装方式相同（以 aid 为例）：
+
+```bash
+./aip capability install "$PWD/extensions/aid"
+./aip capability grant aid input.read
+./aip capability grant aid output.write
+./aip capability enable aid
+./aip capability operations
+```
+
 安装视频能力时，在标准包根目录执行以下命令。
 
 ```bash

@@ -16,7 +16,7 @@ AIP 的 [presentation bundle](repo/aip/docs/studio.md) 已通过 Studio 和口�
 
 AIF 顶部新增「能力管理」页，可查看已安装能力的版本、来源、入口、操作与权限，逐项授权或撤销、启停、卸载；目录被移动或清单被修改时显示缺失项并禁用操作。安装能力仍在 CLI 执行。任务详情可查看步骤与校验结果，口播稿支持退回、修订和接受，非口播审核可直接接受，并可暂停或取消任务。
 
-AID 的 `article.adapt` 适配入口已按[能力规范](design/capabilities.md)实现，目前只支持公众号：输入一篇文档和已声明的图片，输出图文包与隔离预览，不联网不上传。已在 Windows 上用 AIP 的能力协议走通 discover、install、grant、enable、invoke。头条号、AIP 侧操作登记和任务编排尚未接入。
+AID 的 `article.adapt` 适配入口已按[能力规范](design/capabilities.md)实现，目前只支持公众号：输入一篇文档和已声明的图片，输出图文包与隔离预览，不联网不上传。已在 Windows 上用 AIP 的能力协议走通 discover、install、grant、enable、invoke。AIP 已登记 `article.adapt` 并提供图文任务用例，AIF 可直接新建图文任务、预览和下载产物。AIU 仓已检出并交付 `publish.check` 只读检查，`publish.submit` 与 `publish.status` 在账号链路交付前明确拒绝；AIP 对发布类操作强制确认摘要。标准包纳入 aid 与 aiu。头条号尚未接入。
 AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作完成本地导入、预览、逐项确认、选回历史候选和保存提交。Windows 上 aip 与 aif 已用 Rust 1.89 + MinGW-w64 通过 fmt、clippy、全部测试和 Edge 浏览器验收，工作区写锁改用 LockFileEx。远程生成、片头片尾合成和制作任务仍在 CLI 中执行。
 
 ## AIP 素材工具迁移

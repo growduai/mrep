@@ -1,6 +1,6 @@
 # AIP 原生开发包
 
-核心包包含 AIP。标准包增加 AIK 和 AIV。请先核对固定的 AIP 提交已包含 portrait.md、studio.md 和对应命令。独立试用包的安装方式见[产品手册](../manual/README.md)。
+核心包包含 AIP（Windows 核心包另有 AIF）。标准包增加 AIK、AIV，以及 Python 编写的 AID 与 AIU：打包时复制源码目录并按平台生成入口（Unix 为 `bin/<id>-adapter`，Windows 为 `.cmd`），运行需要 Python 3.12 以上。请先核对固定的 AIP 提交已包含 portrait.md、studio.md 和对应命令。独立试用包的安装方式见[产品手册](../manual/README.md)。
 
 在 macOS arm64 或 Linux x86_64 使用 Python 3.12 以上和 Rust 工具链，按 native.json 检出三个组件并保持干净。运行 `python3 ci/native_package.py` 在 artifacts/native 中生成两个手动包和 SHA-256 文件。运行 `NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*-macos-aarch64.tar.gz` 验证 macOS 标准包。其他平台请替换文件名中的平台标识。指定 NATIVE_REPORT_DIR 后，标准包回归通过时会在该目录写入同名 .report.json，省略时仅打印报告。私有仓库 CI 随包上传报告。报告使用合成样例，人工审核和真实录音需另行验收。测试需 jq、OpenSSL、Pillow、fontTools、FFmpeg 和 ffprobe。
 

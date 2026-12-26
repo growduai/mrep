@@ -32,10 +32,21 @@ def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
 
 
+RUST_COMPONENTS = ("aip", "aik", "aiv", "aif")
+# Python 组件：复制源码目录，清单在打包时按平台生成入口。
+# (整目录复制, 过滤复制的目录 -> 排除的子目录)
+PYTHON_COMPONENTS = {
+    "aid": (("adapter", "bin"), {"platforms/wechat": ("tests", "outbox", "out", "deploy", "docs", "tools", "__pycache__")}),
+    "aiu": (("adapter", "capabilities", "bin"), {}),
+}
+
+
 def build(name, revision):
     repo = ROOT / "repo" / name
     if git(repo, "rev-parse", "HEAD") != revision or git(repo, "status", "--porcelain"):
         raise ValueError(f"Unexpected revision or dirty tree: {name}")
+    if name in PYTHON_COMPONENTS:
+        return
     if tomllib.loads((repo / "Cargo.toml").read_text())["package"]["version"] != VERSION:
         raise ValueError(name)
     subprocess.run(["cargo", "build", "--release", "--locked", "--target-dir", str(TARGET)],
@@ -90,7 +101,7 @@ def verify(archive, name, edition):
             if run("aif", "--version").strip() != f"aif {VERSION}":
                 raise ValueError("Unexpected aif version")
         if edition == "standard":
-            for component in ("aik", "aiv"):
+            for component in ("aik", "aiv", "aid", "aiu"):
                 run("aip", "capability", "install", root / "extensions" / component)
                 for perm in ("input.read", "output.write"):
                     run("aip", "capability", "grant", component, perm)
@@ -126,6 +137,31 @@ def package(edition, refs, host):
             shutil.copyfile(ROOT / "repo/aiv/adapters/render.py", video / "render.py")
             shutil.copyfile(fonts / "AIVSansCJKSC-Regular.otf", video / "subtitle.otf")
             shutil.copyfile(fonts / "SOURCE.json", video / "SOURCE.json")
+        if edition == "standard":
+            for component, dirs in PYTHON_COMPONENTS.items():
+                repo = ROOT / "repo" / component
+                ext = root / "extensions" / component
+                whole, filtered = dirs
+                for folder in whole:
+                    shutil.copytree(repo / folder, ext / folder, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                for folder, excluded in filtered.items():
+                    for item in sorted((repo / folder).iterdir()):
+                        if item.name in excluded or item.name == "__pycache__" or item.suffix == ".pyc":
+                            continue
+                        target = ext / folder / item.name
+                        if item.is_dir():
+                            shutil.copytree(item, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                        else:
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(item, target)
+
+                entry_name = component + "-adapter" + (".cmd" if host == WINDOWS else "")
+                entry = ext / "bin" / entry_name
+                manifest = (repo / "capability.toml").read_text(encoding="utf-8").rstrip()
+                manifest = manifest.replace(f"bin/{component}-adapter\n", f"bin/{entry_name}\n")
+                manifest = manifest.replace(f'entry = "bin/{component}-adapter"', f'entry = "bin/{entry_name}"')
+                (ext / "capability.toml").write_text(
+                    manifest + f'\nsha256 = "{digest(entry)}"\ntarget_platform = "{host}"\n', encoding="utf-8")
         files = {str(p.relative_to(root)).replace(os.sep, "/"): digest(p)
                  for p in sorted(root.rglob("*")) if p.is_file()}
         (root / "manifest.json").write_text(json.dumps(dict(version=VERSION, channel="alpha",
@@ -149,7 +185,7 @@ if __name__ == "__main__":
         build("aif", refs["aif"])
         package("core", {"aip": refs["aip"], "aif": refs["aif"]}, WINDOWS)
     else:
-        for component in ("aip", "aik", "aiv"):
+        for component in ("aip", "aik", "aiv", "aid", "aiu"):
             build(component, refs[component])
         package("core", {"aip": refs["aip"]}, host)
-        package("standard", refs, host)
+        package("standard", {k: refs[k] for k in ("aip", "aik", "aiv", "aid", "aiu")}, host)

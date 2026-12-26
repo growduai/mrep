@@ -14,6 +14,8 @@ def check(path):
         raise ValueError("archive checksum")
     pins = json.loads((ROOT / "package/native.json").read_text())
     files = {"bin/aip", "README.md", "studio.md", "portrait.md"}
+    # Python 组件按目录整体放行（目录条目与源码文件），文件摘要仍逐个写入清单核对。
+    prefixes: set[str] = set()
     with tarfile.open(path) as archive:
         root = path.name.removesuffix(".tar.gz")
         manifest = json.load(archive.extractfile(root + "/manifest.json"))
@@ -28,9 +30,12 @@ def check(path):
         elif edition == "core":
             pins = {"aip": pins["aip"]}
         elif edition == "standard":
+            pins = {k: pins[k] for k in ("aip", "aik", "aiv", "aid", "aiu")}
             for name in ("aik", "aiv"):
                 files.update({f"extensions/{name}/capability.toml", f"extensions/{name}/bin/{name}"})
             files.update("extensions/aiv/bin/" + f for f in ("render.py", "subtitle.otf", "SOURCE.json"))
+            files.update({"extensions/aid/capability.toml", "extensions/aiu/capability.toml"})
+            prefixes = {root + "/extensions/aid/", root + "/extensions/aiu/"}
         else:
             raise ValueError("edition")
         expected = {"version": VERSION, "channel": "alpha", "edition": edition,
@@ -43,10 +48,11 @@ def check(path):
             if entry.name in seen:
                 raise ValueError("duplicate entry")
             seen.add(entry.name)
-            if entry.isdir() and entry.name in dirs:
+            if entry.isdir() and (entry.name in dirs or any(entry.name.startswith(p) for p in prefixes) or any(entry.name + "/" == p for p in prefixes)):
                 continue
-            if not entry.isfile() or entry.name not in allowed:
-                raise ValueError("unexpected archive member")
+            under_prefix = any(entry.name.startswith(p) for p in prefixes) and "__pycache__" not in entry.name
+            if not entry.isfile() or (entry.name not in allowed and not under_prefix):
+                raise ValueError(f"unexpected archive member: {entry.name}")
             rel = entry.name[len(root)+1:]
             if rel != "manifest.json":
                 with archive.extractfile(entry) as stream:

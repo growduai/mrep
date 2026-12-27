@@ -20,19 +20,24 @@ def check(path):
         root = path.name.removesuffix(".tar.gz")
         manifest = json.load(archive.extractfile(root + "/manifest.json"))
         edition, host = manifest["edition"], manifest["host"]
+        if manifest.get("dev"):
+            raise ValueError("development package is not a release artifact")
         if host not in (*HOST.values(), WINDOWS) or root != f"aip-{edition}-{VERSION}-{host}":
             raise ValueError("platform or filename")
-        if host == WINDOWS and edition != "core":
-            raise ValueError("windows only ships core")
-        if edition == "core" and host == WINDOWS:
-            pins = {"aip": pins["aip"], "aif": pins["aif"]}
-            files = {"bin/aip.exe", "bin/aif.exe", "README.md", "aif.md", "studio.md", "portrait.md"}
-        elif edition == "core":
-            pins = {"aip": pins["aip"]}
+
+        windows = host == WINDOWS
+        if edition == "core":
+            pins = {"aip": pins["aip"], "aif": pins["aif"]} if windows else {"aip": pins["aip"]}
+            if windows:
+                files = {"bin/aip.exe", "bin/aif.exe", "README.md", "aif.md", "studio.md", "portrait.md"}
         elif edition == "standard":
-            pins = {k: pins[k] for k in ("aip", "aik", "aiv", "aid", "aiu")}
+            if windows:
+                pins = {k: pins[k] for k in ("aip", "aif", "aik", "aiv", "aid", "aiu")}
+                files = {"bin/aip.exe", "bin/aif.exe", "README.md", "aif.md", "studio.md", "portrait.md"}
+            else:
+                pins = {k: pins[k] for k in ("aip", "aik", "aiv", "aid", "aiu")}
             for name in ("aik", "aiv"):
-                files.update({f"extensions/{name}/capability.toml", f"extensions/{name}/bin/{name}"})
+                files.update({f"extensions/{name}/capability.toml", f"extensions/{name}/bin/{name}{'.exe' if windows else ''}"})
             files.update("extensions/aiv/bin/" + f for f in ("render.py", "subtitle.otf", "SOURCE.json"))
             files.update({"extensions/aid/capability.toml", "extensions/aiu/capability.toml"})
             prefixes = {root + "/extensions/aid/", root + "/extensions/aiu/"}
@@ -68,7 +73,8 @@ def inventory(paths):
     packages = [check(path) for path in paths]
     required = {(edition, host) for edition in ("core", "standard") for host in HOST.values()}
     got = {(p["edition"], p["host"]) for p in packages}
-    if len(packages) != len(got) or not required <= got or got - required - {("core", WINDOWS)}:
+    windows_ok = got.isdisjoint({(e, WINDOWS) for e in ("core", "standard")}) or ("core", WINDOWS) in got
+    if len(packages) != len(got) or not required <= got or got - required - {("core", WINDOWS), ("standard", WINDOWS)} or not windows_ok:
         raise ValueError("expected core and standard per platform, optional windows core")
     return {"version": VERSION, "channel": "alpha",
             "components": json.loads((ROOT / "package/native.json").read_text()),

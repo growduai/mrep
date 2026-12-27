@@ -41,13 +41,17 @@ PYTHON_COMPONENTS = {
 }
 
 
+DEV = os.environ.get("NATIVE_DEV") == "1"
+
+
 def build(name, revision):
     repo = ROOT / "repo" / name
-    if git(repo, "rev-parse", "HEAD") != revision or git(repo, "status", "--porcelain"):
+    if (git(repo, "rev-parse", "HEAD") != revision or git(repo, "status", "--porcelain")) and not DEV:
         raise ValueError(f"Unexpected revision or dirty tree: {name}")
     if name in PYTHON_COMPONENTS:
         return
-    if tomllib.loads((repo / "Cargo.toml").read_text())["package"]["version"] != VERSION:
+    # 只有主程序的版本必须与发布版本一致；扩展各有自己的版本节奏。
+    if name == "aip" and tomllib.loads((repo / "Cargo.toml").read_text())["package"]["version"] != VERSION:
         raise ValueError(name)
     subprocess.run(["cargo", "build", "--release", "--locked", "--target-dir", str(TARGET)],
                    cwd=repo, check=True)
@@ -126,12 +130,14 @@ def package(edition, refs, host):
             for component in ("aik", "aiv"):
                 repo = ROOT / "repo" / component
                 ext = root / "extensions" / component
-                entry = ext / "bin" / component
+                entry_name = component + (".exe" if host == WINDOWS else "")
+                entry = ext / "bin" / entry_name
                 entry.parent.mkdir(parents=True)
-                shutil.copy2(TARGET / "release" / component, entry)
-                manifest = (repo / "capability.toml").read_text()
+                shutil.copy2(TARGET / "release" / binary(component), entry)
+                manifest = (repo / "capability.toml").read_text(encoding="utf-8").rstrip()
+                manifest = manifest.replace(f'entry = "bin/{component}"', f'entry = "bin/{entry_name}"')
                 (ext / "capability.toml").write_text(
-                    manifest.rstrip() + f'\nsha256 = "{digest(entry)}"\ntarget_platform = "{host}"\n')
+                    manifest + f'\nsha256 = "{digest(entry)}"\ntarget_platform = "{host}"\n', encoding="utf-8")
             fonts = ROOT / "repo/aiv/video/pipeline/assets/fonts"
             video = root / "extensions/aiv/bin"
             shutil.copyfile(ROOT / "repo/aiv/adapters/render.py", video / "render.py")
@@ -164,8 +170,11 @@ def package(edition, refs, host):
                     manifest + f'\nsha256 = "{digest(entry)}"\ntarget_platform = "{host}"\n', encoding="utf-8")
         files = {str(p.relative_to(root)).replace(os.sep, "/"): digest(p)
                  for p in sorted(root.rglob("*")) if p.is_file()}
-        (root / "manifest.json").write_text(json.dumps(dict(version=VERSION, channel="alpha",
-            edition=edition, host=host, components=refs, files=files), indent=2) + "\n")
+        meta = dict(version=VERSION, channel="alpha", edition=edition, host=host, components=refs, files=files)
+        if DEV:
+            # 本地开发包：允许脏工作树，清单标记 dev，正式清单校验会拒绝。
+            meta["dev"] = True
+        (root / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")
         archive = Path(tmp) / f"{name}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(root, arcname=name)
@@ -181,9 +190,12 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     refs = json.loads((ROOT / "package/native.json").read_text())
     if host is None and platform.system() == "Windows" and platform.machine().lower() in ("amd64", "x86_64"):
-        build("aip", refs["aip"])
-        build("aif", refs["aif"])
-        package("core", {"aip": refs["aip"], "aif": refs["aif"]}, WINDOWS)
+        # Windows 标准包同时带 AIF：核心包是 aip + aif，标准包再加四个扩展。
+        core = {"aip": refs["aip"], "aif": refs["aif"]}
+        for component in ("aip", "aif", "aik", "aiv", "aid", "aiu"):
+            build(component, refs[component])
+        package("core", core, WINDOWS)
+        package("standard", {**core, **{k: refs[k] for k in ("aik", "aiv", "aid", "aiu")}}, WINDOWS)
     else:
         for component in ("aip", "aik", "aiv", "aid", "aiu"):
             build(component, refs[component])

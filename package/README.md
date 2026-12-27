@@ -4,7 +4,7 @@
 
 在 macOS arm64 或 Linux x86_64 使用 Python 3.12 以上和 Rust 工具链，按 native.json 检出三个组件并保持干净。运行 `python3 ci/native_package.py` 在 artifacts/native 中生成两个手动包和 SHA-256 文件。运行 `NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*-macos-aarch64.tar.gz` 验证 macOS 标准包。其他平台请替换文件名中的平台标识。指定 NATIVE_REPORT_DIR 后，标准包回归通过时会在该目录写入同名 .report.json，省略时仅打印报告。私有仓库 CI 随包上传报告。报告使用合成样例，人工审核和真实录音需另行验收。测试需 jq、OpenSSL、Pillow、fontTools、FFmpeg 和 ffprobe。
 
-Windows x86_64 用 Rust 1.89 与 MinGW-w64（或带 Build Tools 的 MSVC）运行同一脚本，只生成核心包，内含 aip 与 aif，当前不含 aik、aiv。aif 需先执行 `npm --prefix repo/aif/web ci && npm --prefix repo/aif/web run build`。清单校验允许在四个双平台包之外附加 Windows 核心包。
+Windows x86_64 由同一脚本出核心包（aip、aif）与标准包（再加 aik、aiv、aid、aiu）：aik、aiv 用 Rust 1.89 与 MinGW-w64（或带 Build Tools 的 MSVC）运行同一脚本，只生成核心包，内含 aip 与 aif，当前不含 aik、aiv。aif 需先执行 `npm --prefix repo/aif/web ci && npm --prefix repo/aif/web run build`。清单校验允许在四个双平台包之外附加 Windows 核心包。
 
 ### GitHub Actions 手动构建
 

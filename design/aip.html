@@ -73,20 +73,20 @@ function parts(){
   {t:'声音',s:st(p.ok[0],p.pick[0]>0),d:'试听样音，核对合成模型、音色、语速和音高。',h:p.ok[0]?'已确认':'未开始',go:'step=0;go(2)',act:'开始'},
   {t:'图像',s:st(img.every(Boolean),img.some(Boolean)),d:'主图、标识和品牌名。可导入，也可授权外部生成后比较候选。',h:img.filter(Boolean).length+' / 3 已确认',go:'step=1;go(2)',act:'开始'},
   {t:'视频',s:st(vid.every(Boolean),vid.some(Boolean)),d:'片头和片尾。引用了图像，上游改动后需要重新确认。',h:vid.filter(Boolean).length+' / 2 已确认',go:'step=4;go(2)',act:'开始'},
-  {t:'能力',s:st(ext>0,false),d:'内置能力默认已加载，外部能力按需加载，可以后期培养。',h:ext?ext+' 项外部能力':'内置 7 项，还没有外部能力',go:'cap()',act:'开始'}
+  {t:'能力',s:'ready',d:'内置能力默认已加载，外部能力按需加载，可以后期培养。',h:ext?ext+' 项外部能力':'内置能力可用，尚未加载外部能力',go:'cap()',act:'开始'}
  ]
 }
 function cap(){p.caps.aid=!p.caps.aid;render()}
 const lab={done:'已完成',draft:'进行中',none:'未开始'}
 function home(){
- const ps=parts(),done=ps.filter(x=>x.s==='done').length,next=ps.find(x=>x.s!=='done')
+ const ps=parts(),base=ps.filter(x=>x.t!=='能力'),done=base.filter(x=>x.s==='done').length,next=base.find(x=>x.s!=='done')
  return `<section><div class="row"><small>数字人 · ${esc(p.name)}</small><em>交互原型 · 刷新重置</em></div><h1>构成</h1>
- <div class="row"><progress max="5" value="${done}" style="flex:1"></progress><strong>${done} / 5</strong><span>${done===5?'这是一个完整的数字人，各部分都可以继续打磨。':'下一步：'+next.t+'。'}</span></div>
- <div class="grid">${ps.map(x=>`<section class="${x.s}"><div class="row"><h3>${x.t}</h3><span style="flex:1"></span><small>${lab[x.s]}</small></div><p>${x.d}</p><small>${x.h}</small><div>${x.t==='能力'?btn((p.caps.aid?'卸下示例能力 aid':'加载示例能力 aid'),'cap()','primary'):btn(x.s==='done'?'继续完善':x.act,x.go,x.s==='done'?'':'primary')}</div></section>`).join('')}</div>
+ <div class="row"><progress max="4" value="${done}" style="flex:1"></progress><strong>${done} / 4 基础构成</strong><span>${done===4?'人格与表现素材已齐备。能力按任务需要加载。':'下一步：'+next.t+'。'}</span></div>
+ <div class="grid">${ps.map(x=>`<section class="${x.s}"><div class="row"><h3>${x.t}</h3><span style="flex:1"></span><small>${x.s==='ready'?'按需加载':lab[x.s]}</small></div><p>${x.d}</p><small>${x.h}</small><div>${x.t==='能力'?btn((p.caps.aid?'卸下示例能力 aid':'加载示例能力 aid'),'cap()','primary'):btn(x.s==='done'?'继续完善':x.act,x.go,x.s==='done'?'':'primary')}</div></section>`).join('')}</div>
  <section><small>人格设定 · ${p.published?'已发布':'草稿'}</small>
  <textarea aria-label="人格设定" rows="4" onchange="p.bio=this.value" oninput="p.bio=this.value">${esc(p.bio)}</textarea>
  <div class="row">${btn('发布人格','publish()','primary')}${btn('去对话','go(1)')}</div></section>
- <p><em>对话随时可用，不要求先完成五项。只想写稿的用户有人格就够。</em></p></section>`
+ <p><em>对话随时可用，不要求先完成素材。能力按具体任务检查就绪条件。</em></p></section>`
 }
 function publish(){if(!p.bio.trim())return alert('请先填写人格设定');p.published=p.bio.trim();p.bio=p.published;render()}
 function chat(){

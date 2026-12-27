@@ -18,6 +18,7 @@ main{width:min(100%,1080px);margin:0 auto;padding:32px 5%;min-width:0;overflow-w
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 section{background:white;border:1px solid #e2e4ef;border-radius:18px;padding:24px;margin:16px 0}
 h1,h2,h3{line-height:1.4;margin:12px 0}h1{font-size:28px}
+section.done{border-color:#9fc3ad}section.draft{border-color:#d9a441}
 .hero{background:linear-gradient(115deg,#e5e1ff,#f0efff 55%,#d2e7ff);display:flex;align-items:center;gap:6%;overflow:hidden;padding:0 5%}
 .hero div{padding:24px 0}
 svg{width:32%;max-width:225px;align-self:end}
@@ -33,7 +34,7 @@ progress{width:100%;accent-color:#654ad7}
 </style>
 <aside id="side"></aside><main id="view"></main>
 <script>
-const names=['人物首页','对话与讲稿','素材工作室','素材交付']
+const names=['构成','对话与讲稿','素材工作室','素材交付']
 const steps=['声音','形象','品牌名','标识','片头','片尾']
 const choices=[['清朗 · 1.0 倍速','沉稳 · 0.9 倍速'],['靛蓝衬衫','松绿衬衫'],['微光课堂','好奇课堂'],['圆形标识','方形标识'],['渐入 · 3 秒','推近 · 5 秒'],['课程回顾','下期预告']]
 const portrait=i=>`<svg viewBox="0 0 220 205" aria-hidden="true">
@@ -47,7 +48,7 @@ const portrait=i=>`<svg viewBox="0 0 220 205" aria-hidden="true">
 <circle cx="89" cy="98" r="3"/><circle cx="131" cy="98" r="3"/>
 <path d="M85 149L110 170L92 186L71 155M135 149L110 170L128 186L149 155" fill="white"/></svg>`
 function person(name,bio){
- return {name,bio,published:'',pick:Array(6).fill(0),ok:Array(6).fill(false),drafts:[],approved:false}
+ return {name,bio,published:'',pick:Array(6).fill(0),ok:Array(6).fill(false),drafts:[],approved:false,caps:{}}
 }
 const people=[person('林知夏','面向中学生的科学讲师。用生活中的小实验解释物理现象，先提问，再给出解释。')]
 let p=people[0],page=0,step=0,receipt=''
@@ -60,19 +61,32 @@ function change(i){p=people[i];step=0;go(0)}
 function createPerson(){
  const name=document.querySelector('#who').value.trim()
  if(!name||people.some(x=>x.name===name)){document.querySelector('#error').textContent='请填写未使用的人物名称';return}
- people.push(person(name,''));change(people.length-1)
+ const bio=document.querySelector('#persona').value.trim()
+ if(!bio){document.querySelector('#error').textContent='请先写下人格';return}
+ people.push(person(name,bio));const q=people[people.length-1];q.published=bio;change(people.length-1)
 }
+function parts(){
+ const img=p.ok.slice(1,4),vid=p.ok.slice(4,6),ext=Object.values(p.caps).filter(Boolean).length
+ const st=(done,some)=>done?'done':some?'draft':'none'
+ return [
+  {t:'人格',s:st(!!p.published,p.bio.trim()!==''||!!p.published),d:'身份、性格、说话方式、行为边界。用第一人称写，发布后生效。',h:p.published?'已发布':'尚未发布',go:`document.querySelector('textarea[aria-label=\"人格设定\"]')?.focus()`,act:'继续完善'},
+  {t:'声音',s:st(p.ok[0],p.pick[0]>0),d:'试听样音，核对合成模型、音色、语速和音高。',h:p.ok[0]?'已确认':'未开始',go:'step=0;go(2)',act:'开始'},
+  {t:'图像',s:st(img.every(Boolean),img.some(Boolean)),d:'主图、标识和品牌名。可导入，也可授权外部生成后比较候选。',h:img.filter(Boolean).length+' / 3 已确认',go:'step=1;go(2)',act:'开始'},
+  {t:'视频',s:st(vid.every(Boolean),vid.some(Boolean)),d:'片头和片尾。引用了图像，上游改动后需要重新确认。',h:vid.filter(Boolean).length+' / 2 已确认',go:'step=4;go(2)',act:'开始'},
+  {t:'能力',s:st(ext>0,false),d:'内置能力默认已加载，外部能力按需加载，可以后期培养。',h:ext?ext+' 项外部能力':'内置 7 项，还没有外部能力',go:'cap()',act:'开始'}
+ ]
+}
+function cap(){p.caps.aid=!p.caps.aid;render()}
+const lab={done:'已完成',draft:'进行中',none:'未开始'}
 function home(){
- return `<section class="hero"><div><em>主分支 · main</em><h1>${esc(p.name)}</h1>
- <p>${esc(p.published||'先写下角色、受众和表达方式。')}</p>
- ${btn('开始对话 →','go(1)','primary')}</div>${portrait(p.pick[1])}</section>
- <div class="grid"><section><small>素材工作室</small><h2>${p.ok.filter(Boolean).length} / 6 项已确认</h2>
- <progress max="6" value="${p.ok.filter(Boolean).length}"></progress>
- <p>${steps.filter((_,i)=>!p.ok[i]).join('、')||'素材齐备'} ${p.ok.includes(false)?'待确认':''}</p>
- ${btn('查看素材','step=Math.max(0,p.ok.indexOf(false));go(2)')}</section>
- <section><small>人格设定</small><h2>${p.bio===p.published&&p.published?'已发布':'草稿'}</h2>
- <textarea aria-label="人格设定" rows="3" onchange="p.bio=this.value" oninput="p.bio=this.value;this.previousElementSibling.textContent='草稿'">${esc(p.bio)}</textarea>
- ${btn('发布人格','publish()')}</section></div>`
+ const ps=parts(),done=ps.filter(x=>x.s==='done').length,next=ps.find(x=>x.s!=='done')
+ return `<section><div class="row"><small>数字人 · ${esc(p.name)}</small><em>交互原型 · 刷新重置</em></div><h1>构成</h1>
+ <div class="row"><progress max="5" value="${done}" style="flex:1"></progress><strong>${done} / 5</strong><span>${done===5?'这是一个完整的数字人，各部分都可以继续打磨。':'下一步：'+next.t+'。'}</span></div>
+ <div class="grid">${ps.map(x=>`<section class="${x.s}"><div class="row"><h3>${x.t}</h3><span style="flex:1"></span><small>${lab[x.s]}</small></div><p>${x.d}</p><small>${x.h}</small><div>${x.t==='能力'?btn((p.caps.aid?'卸下示例能力 aid':'加载示例能力 aid'),'cap()','primary'):btn(x.s==='done'?'继续完善':x.act,x.go,x.s==='done'?'':'primary')}</div></section>`).join('')}</div>
+ <section><small>人格设定 · ${p.published?'已发布':'草稿'}</small>
+ <textarea aria-label="人格设定" rows="4" onchange="p.bio=this.value" oninput="p.bio=this.value">${esc(p.bio)}</textarea>
+ <div class="row">${btn('发布人格','publish()','primary')}${btn('去对话','go(1)')}</div></section>
+ <p><em>对话随时可用，不要求先完成五项。只想写稿的用户有人格就够。</em></p></section>`
 }
 function publish(){if(!p.bio.trim())return alert('请先填写人格设定');p.published=p.bio.trim();p.bio=p.published;render()}
 function chat(){
@@ -118,7 +132,7 @@ function delivery(){
  <p>${btn('模拟导出 ZIP','deliver()','primary',!ready)}</p>${receipt}</section>`
 }
 function deliver(){receipt='<em>当前素材模拟导出完成 · 未生成文件</em>';render()}
-function create(){return '<section><label>人物名称<input id="who" maxlength="24"></label><p id="error"></p>'+btn('创建人物','createPerson()','primary')+'</section>'}
+function create(){return '<section><h1>新建数字人</h1><p><em>第一步是人格。用第一人称写我是谁、对谁说话、怎么说、什么不改。</em></p><label>人物名称<input id="who" maxlength="24"></label><label>人格<textarea id="persona" rows="5" placeholder="我是……"></textarea></label><p id="error"></p>'+btn('创建并发布人格','createPerson()','primary')+'</section>'}
 function render(){
  document.querySelector('#side').innerHTML=`<strong>◈ AIP</strong><small>本地工作区</small>
  <select aria-label="切换人物" onchange="change(this.value)">${people.map((x,i)=>`<option value="${i}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select>

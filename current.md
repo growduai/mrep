@@ -19,18 +19,29 @@ AIF 顶部新增「能力管理」页，可查看已安装能力的版本、来�
 AID 的 `article.adapt` 适配入口已按[能力规范](design/capabilities.md)实现，目前只支持公众号：输入一篇文档和已声明的图片，输出图文包与隔离预览，不联网不上传。已在 Windows 上用 AIP 的能力协议走通 discover、install、grant、enable、invoke。AIP 已登记 `article.adapt` 并提供图文任务用例，AIF 可直接新建图文任务、预览和下载产物。AIU 仓已检出并交付 `publish.check` 只读检查，`publish.submit` 与 `publish.status` 在账号链路交付前明确拒绝；AIP 对发布类操作强制确认摘要。审核通过的图文包可在 AIF 一键做分发前检查并查看报告。Windows 已能出核心包与标准包（aip、aif、aik、aiv、aid、aiu），aik、aiv 在 Windows 编译与测试通过；AIF 可直接上传 ZIP 安装能力；每位数字人有「能力」页选择加载内置与外部能力，未加载的能力在库层被拒绝。标准包纳入 aid 与 aiu。头条号尚未接入。
 AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作完成本地导入、预览、逐项确认、选回历史候选和保存提交。Windows 上 aip 与 aif 已用 Rust 1.89 + MinGW-w64 通过 fmt、clippy、全部测试和 Edge 浏览器验收，工作区写锁改用 LockFileEx。远程生成、片头片尾合成和配音候选生成仍在 CLI 中执行。2026-12-27 起「制作记录」可直接新建 AIV 制作（选一篇 .md/.txt，走 `script.propose` 进口播审核），接受后点「继续」按 CLI `aip production resume` 同一套人工门推进到配音、分镜、渲染；是否可新建以能力报告为准（aiv 已安装、启用、无缺失项并授予权限）。
 
+## 架构目标
+
+架构目标定为「内核稳定、能力可插拔、业务零侵入」，规则与偏差台账见[架构三原则](docs/011-架构三原则与内核边界.md)。边界门禁为 `python3 test/check_kernel_boundary.py`。
+
+首轮整改已完成：能力清单新增 `operation_specs`（平台、外部影响、审核、账号凭据格式与审核产物）与 `pipelines` 声明；宿主按操作解析能力提供者，不再写死 `aiv`、`aid`、`aiu`；发布与分发的平台、凭据规则来自清单；审核快照产物类型由清单声明。内核层（`src/core`、`src/ports`、`src/services`）仍为零业务侵入，`src/app` 中按能力 ID 分支已清零。偏差台账 D1–D8 中 D2、D8 已整改，D1、D3、D4、D5、D7 部分整改，D6 待办。
+
 ## AIP 素材工具迁移
 
 [操作手册](manual/workshop.md)。AIP 内置 19 个制作命令，包括 ZIP 转编辑模型及试读稿替换。已完成独立安装和双工作区离线验收，Growdu 体检 33 项通过。片头片尾直接读取内置字体，抽帧复核。Studio 已接入头像、白底、去铭牌、试音测量和按原配方重新生成。独立批量制作仍需显式导入。尚未验收在线生成、联网探针、批量计费、字体安装及 Linux 新构建。公开 alpha.1 保持原样。
 
 ## 下一步
 
+- 按[架构三原则](docs/011-架构三原则与内核边界.md)继续整改：D1 制作记录表去业务化（阶段取值改由能力回执驱动）、D3 审核快照模板化、D7 市场文案与兼容兜底登记从清单生成。
+- aiv、aid、aiu、aik 清单已补 `operation_specs`；未声明该字段的历史安装仍按旧登记兜底，计划在 v0.3.0 移除兜底。
 - 按[开发计划](docs/010-v0.2.0开发计划.md)验收声音、图片和品牌视频工具的在线生成与跨平台构建，验证同一人物从新建到品牌成片的完整过程。
 - v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
 - 独立验证中文字体、扩展授权和失败恢复。分发需要单独授权。
 
 ## 仓库同步
+
+- 2026-12-28：按架构三原则整改 AIP 宿主：新增清单 `operation_specs` 与 `pipelines`；`operations` 改为清单驱动；`production`、`script_review`、`publish`、`adapt`、`legacy_workflows`、`accounts` 去掉能力 ID 与平台硬编码；AIF 试运行与图文入口改用清单解析的平台与操作规格。aip 与 aif 全部 Rust 测试通过。
+
 
 - 2026-12-27：aif 新增 `src/api/production.rs`（新建制作、继续推进）与「制作记录」入口，附假 aiv 的 Windows/Unix 回归用例；aif 子仓库尚未提交。
 - 2026-12-26：aip 补齐 Windows 写锁、授权路径匹配和旧配置相对路径解析；aif 新增素材工作室接口与页面，子仓库提交见各自 git 日志。

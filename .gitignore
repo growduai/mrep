@@ -12,3 +12,6 @@ __pycache__/
 *.pyc
 
 /users/
+
+# macOS 文件夹元数据
+.DS_Store

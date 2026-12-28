@@ -1,5 +1,7 @@
 # AIP 数字人手册
 
+[用 AIF 从第一次对话到公众号草稿](aif.md)
+
 [Apple Silicon 独立安装版](../repo/aip/docs/standalone.md)随包提供 Python 与音视频依赖，解压后运行 install.command。
 
 开发版支持[统一制作入口与模型配置](workshop.md)。用 `aip presentation studio Teacher models` 查看当前分支的模型，open 打开已保存版本，make 制作素材，collect 回写候选。

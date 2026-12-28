@@ -83,9 +83,52 @@ printf '{"schema_version":1,"ok":true,"data":{"media_path":"%s","media_type":"au
     cfg = ws / "config/models.json"
     data = json.loads(cfg.read_text()) if cfg.exists() else {}
     data["media_providers"] = [dict(id="offline", provider="test", scope="external",
-                                    endpoint="", command=str(fake), models={"references":{"demo":["portrait","brand","logo"]}})]
+                                    endpoint="", command=str(fake), models={"tts":"demo","image":"demo","video":"demo","references":{"demo":["portrait","brand","logo"]}})]
     cfg.write_text(json.dumps(data))
-    studio("generate", "voice", recipe, "--allow-remote")
+    def generate(role, refs=None):
+        if len(sys.argv) < 4:
+            return studio("generate", role, recipe, "--allow-remote")
+        from urllib.request import Request, build_opener, ProxyHandler
+        from urllib.error import HTTPError
+        server = subprocess.Popen([sys.argv[3], "--workspace", ws, "--no-open"],
+                                  stdout=subprocess.PIPE, text=True)
+        try:
+            server.stdout.readline()
+            origin = server.stdout.readline().strip().rstrip("/")
+            assert origin.startswith("http://127.0.0.1:")
+            local = build_opener(ProxyHandler({}))
+
+            def api(path, payload=None):
+                req = Request(origin + "/api/" + path,
+                              data=json.dumps(payload).encode() if payload else None,
+                              headers={"Origin":origin, "X-AIF":"1", "Content-Type":"application/json"})
+                with local.open(req, timeout=30) as response:
+                    return json.load(response)
+
+            people = {p["display_name"]: p["person_id"] for p in api("home")["people"]}
+            path = "people/" + people["One"] + "/studio"
+            other = "people/" + people["Two"] + "/studio"
+            before = api(other)["steps"]
+            spec = json.loads(recipe.read_text())
+            if refs:
+                spec["references"] = refs
+            payload = dict(role=role, recipe=spec, allow_remote=False)
+            try:
+                api(path + "/generate", payload)
+                raise AssertionError("missing consent accepted")
+            except HTTPError as exc:
+                assert exc.code == 400
+            payload["allow_remote"] = True
+            state = api(path + "/generate", payload)
+            assert state["steps"][role]["candidate"] and not state["steps"][role]["valid"]
+            assert api(other)["steps"] == before
+            print("PASS: AIF consent, generation and isolation", role)
+            return state
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+
+    generate("voice")
     studio("preview", "voice", root / "sample.wav")
     assert (root / "sample.wav").read_bytes() == wav.read_bytes()
     image = root / "pic.png"
@@ -96,7 +139,7 @@ printf '{"schema_version":1,"ok":true,"data":{"media_path":"%s","media_type":"au
     for role, path in [("voice", wav), ("portrait", image), ("brand", brand),
                        ("logo", image), ("intro", sys.argv[2]), ("outro", sys.argv[2])]:
         if role in ("portrait", "logo", "intro", "outro"):
-            studio("generate", role, recipe, "--allow-remote")
+            generate(role)
         else:
             studio("import", role, recipe, path)
         c = studio("preview", role, root / role)
@@ -159,6 +202,8 @@ printf '{"schema_version":1,"ok":true,"data":{"media_path":"%s","media_type":"au
     ref_recipe = root / "ref.json"
     spec = json.loads(recipe.read_text())
     def referenced(role, refs, fail=False):
+        if len(sys.argv) >= 4 and not fail:
+            return generate(role, refs)
         ref_recipe.write_text(json.dumps(dict(spec, references=refs)))
         return studio("generate", role, ref_recipe, "--allow-remote", fail=fail)
     referenced("logo", ["voice"], fail=True)

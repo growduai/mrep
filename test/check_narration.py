@@ -119,3 +119,44 @@ printf '{{"schema_version":1,"ok":true,"data":{{"media_path":"%s","media_type":"
                       "--allow-remote", fail=True)
     assert error["code"] == "E_POLICY_DENIED"
     print("PASS: narration generation, replay, preview, acceptance, rejection and isolation")
+
+    if len(sys.argv) > 4:
+        from urllib.request import Request, build_opener, ProxyHandler
+        from urllib.error import HTTPError
+        local = build_opener(ProxyHandler({}))
+        server = subprocess.Popen([sys.argv[4], "--workspace", ws, "--no-open"],
+                                  stdout=subprocess.PIPE, text=True)
+        try:
+            server.stdout.readline()
+            origin = server.stdout.readline().strip().rstrip("/")
+            assert origin.startswith("http://127.0.0.1:"), origin
+
+            def api(path, payload=None):
+                request = Request(origin + "/api/" + path,
+                                  data=json.dumps(payload).encode() if payload else None,
+                                  headers={"Origin": origin, "X-AIF": "1", "Content-Type": "application/json"})
+                with local.open(request, timeout=15) as response:
+                    return response.read()
+
+            people = {p["display_name"]: p["person_id"] for p in json.loads(api("home"))["people"]}
+            path = f"people/{people['Teacher']}/tasks/{task}/narration"
+            assert len(json.loads(api(path))["candidates"]) == 2
+            assert api(path + "/" + candidate) == wav.read_bytes()
+            try:
+                api(path.replace(people["Teacher"], people["Other"]) + "/" + candidate)
+                raise AssertionError("cross-person preview allowed")
+            except HTTPError as exc:
+                assert exc.code in (400, 404), exc
+            def generate():
+                items = json.loads(api(path, {"action":"generate", "allow_remote":True}))["candidates"]
+                return next(i["candidate_id"] for i in items if i["status"] == "pending")
+            take = generate()
+            assert generate() == take
+            api(path, {"action":"reject", "candidate":take, "note":"try again"})
+            take = generate()
+            result = json.loads(api(path, {"action":"accept", "candidate":take}))
+            assert any(t["candidate_id"] == take and t["status"] == "accepted" for t in result["candidates"])
+            print("PASS: AIF HTTP narration generation, replay, preview, isolation, reject and accept")
+        finally:
+            server.terminate()
+            server.wait(timeout=10)

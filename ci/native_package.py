@@ -115,7 +115,7 @@ def verify(archive, name, edition):
 
 
 def package(edition, refs, host):
-    name = f"aip-{edition}-{VERSION}-{host}"
+    name = f"aip-{edition}-{VERSION}-{host}" + ("-dev" if DEV else "")
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         root = Path(tmp) / name
         (root / "bin").mkdir(parents=True)
@@ -123,9 +123,14 @@ def package(edition, refs, host):
         shutil.copyfile(ROOT / "package/native-guide.md", root / "README.md")
         for guide in ("studio.md", "portrait.md"):
             shutil.copyfile(ROOT / "repo/aip/docs" / guide, root / guide)
-        if host == WINDOWS:
+        if "aif" in refs:
             shutil.copy2(TARGET / "release" / binary("aif"), root / "bin" / binary("aif"))
             shutil.copyfile(ROOT / "repo/aif/README.md", root / "aif.md")
+        if host == "macos-aarch64" and "aif" in refs:
+            launcher = root / "启动工作台.command"
+            launcher.write_text('#!/bin/sh\ncd "$(dirname "$0")" || exit 1\nexport PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"\nexec ./bin/aif "$@"\n')
+            launcher.chmod(0o755)
+            shutil.copyfile(ROOT / "manual/aif.md", root / "工作台手册.md")
         if edition == "standard":
             for component in ("aik", "aiv"):
                 repo = ROOT / "repo" / component
@@ -189,6 +194,8 @@ if __name__ == "__main__":
     host = HOST.get((platform.system(), platform.machine()))
     OUT.mkdir(parents=True, exist_ok=True)
     refs = json.loads((ROOT / "package/native.json").read_text())
+    if DEV:
+        refs = {key: git(ROOT / "repo" / key, "rev-parse", "HEAD") for key in refs}
     if host is None and platform.system() == "Windows" and platform.machine().lower() in ("amd64", "x86_64"):
         # Windows 标准包同时带 AIF：核心包是 aip + aif，标准包再加四个扩展。
         core = {"aip": refs["aip"], "aif": refs["aif"]}
@@ -197,7 +204,9 @@ if __name__ == "__main__":
         package("core", core, WINDOWS)
         package("standard", {**core, **{k: refs[k] for k in ("aik", "aiv", "aid", "aiu")}}, WINDOWS)
     else:
-        for component in ("aip", "aik", "aiv", "aid", "aiu"):
+        core = ("aip", "aif") if host == "macos-aarch64" else ("aip",)
+        components = core + ("aik", "aiv", "aid", "aiu")
+        for component in components:
             build(component, refs[component])
-        package("core", {"aip": refs["aip"]}, host)
-        package("standard", {k: refs[k] for k in ("aip", "aik", "aiv", "aid", "aiu")}, host)
+        package("core", {k: refs[k] for k in core}, host)
+        package("standard", {k: refs[k] for k in components}, host)

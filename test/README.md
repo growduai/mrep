@@ -1,14 +1,18 @@
 # AIP 验收指南
 
-在工作台根目录运行。AIP 和 AIV 指向本机原生可执行文件，CLIP 指向含音轨的测试 MP4，FONT 指向可显示中文的字体。使用独立的临时工作区，避免把个人资料、密钥或真实账户放入自动化测试。
+在工作台根目录运行。`$AIP` 指向 aip 可执行文件，`$AIV` 指向 **aiv 源码目录**（`repo/aiv`）或已编译的**原生适配器**（`cargo build --locked --release` 的产物），`$CLIP` 指向含音轨的测试 MP4，`$FONT` 可选（字幕字体，默认用仓里那份）。使用独立的临时工作区，避免把个人资料、密钥或真实账户放入自动化测试。
 
 ```bash
 python3 test/check_kernel_boundary.py
 python3 test/check_provider_wizard.py "$AIP" "$CLIP"
 python3 test/check_studio.py "$AIP" "$CLIP"
 python3 test/check_narration.py "$AIP" "$CLIP" "$AIV"
-python3 test/check_production.py "$AIP" "$AIV" "$CLIP" "$FONT"
+python3 test/check_production.py "$AIP" "$AIV" "$CLIP" ["$FONT"]
 ```
+
+**前置条件**：渲染要 PATH 上的 `python3` 装得下 Pillow 与 fontTools（`python3 -m pip install Pillow fontTools`），另需带 libx264 的 FFmpeg（`ffmpeg` 与 `ffprobe`）。
+
+**装的是真能力**：`$AIV` 给的是仓库里那一份 aiv——清单是 `repo/aiv/capability.toml` 原文，入口是原生适配器（源码目录则由 `bin/aiv` 转交给 `target/release/aiv`）。`check_production.py` **两种形态都跑**：源码形态与发布形态（按出包脚本的布局摆一份）——宿主看得见的差别只有入口在哪，其余必须一样。
 
 | 阶段 | 核对内容 |
 | 边界门禁 | 内核层不出现业务名词与具体能力 ID；`src/app` 命中列入偏差台账 D1–D8 |

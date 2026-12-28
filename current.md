@@ -37,9 +37,12 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 - v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
 - 独立验证中文字体、扩展授权和失败恢复。分发需要单独授权。
+- 出包脚本把 `sha256` 与 `target_platform` **追加到清单末尾**，而 aiv、aid、aiu 的清单末尾是 `[operation_specs.…]` 表——这两个键落进了最后一张表，顶层反而没有，宿主于是既不校验入口摘要也不校验目标平台。应在第一张表之前插入。
 
 ## 仓库同步
 
+- 2026-12-28：aiv 的**源码形态**装得上了。`bin/aiv` 增加协议形态（没有命令参数、stdin 是管道时把请求原样转交给 `target/release/aiv`；适配器没编译就回一条 `DEPENDENCY_MISSING` 的回执，而不是让人只看见「退出状态 1」），Rust 侧补源码形态的渲染器定位，`adapters/render.py` 补仓内字体兜底。此前清单指向的入口是 Python 命令入口——说不了能力协议，宿主只会报「退出状态 1」，`aip capability install repo/aiv` 装上也是坏的。现在源码目录本身就是一份能力目录，装上即用。
+- 2026-12-28：`test/check_production.py` 改成装**真能力**（清单原文、原生入口、仓库里的渲染器与字体）并跑两种形态——源码形态与发布形态（按出包脚本的布局摆一份）；`test/check_narration.py` 同样换成真能力。红了一周的那条回归已绿：口播 → 审核 → 录音 → 分镜 → 成片 → 导出，两种形态都通。
 - 2026-12-28：按架构三原则整改 AIP 宿主：新增清单 `operation_specs` 与 `pipelines`；`operations` 改为清单驱动；`production`、`script_review`、`publish`、`adapt`、`legacy_workflows`、`accounts` 去掉能力 ID 与平台硬编码；AIF 试运行与图文入口改用清单解析的平台与操作规格。aip 与 aif 全部 Rust 测试通过。
 
 

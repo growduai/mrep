@@ -1,4 +1,9 @@
-"""Offline regression for reviewed-script narration candidates."""
+"""Offline regression for reviewed-script narration candidates.
+
+**用的是真实能力**：`$AIV` 指向 aiv 源码目录（或原生适配器），装的是
+仓库里那一份——清单原文、原生入口。替身只能证明「宿主会调能力」，
+证不了口播稿这条链真的通。
+"""
 import hashlib
 import json
 import subprocess
@@ -6,11 +11,15 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from aiv_capability import sources  # noqa: E402 —— 路径要先摆好才 import 得到
+
 with tempfile.TemporaryDirectory() as folder:
     base = Path(folder)
     ws = base / "ws"
     aip_bin = sys.argv[1]
     clip = Path(sys.argv[2]).resolve()
+    aiv_root, _aiv_adapter = sources(sys.argv[3])
 
     def run(*args, fail=False):
         p = subprocess.run(
@@ -53,15 +62,8 @@ printf '{{"schema_version":1,"ok":true,"data":{{"media_path":"%s","media_type":"
     run("presentation", "configure", "Teacher", "--channel", "voice",
         "--provider", "local", "--model", "fixture")
 
-    cap = base / "aiv"
-    (cap / "bin").mkdir(parents=True)
-    (cap / "bin/aiv").write_bytes(Path(sys.argv[3]).read_bytes())
-    (cap / "bin/aiv").chmod(0o700)
-    (cap / "capability.toml").write_text(
-        'id = "aiv"\nversion = "test"\nprotocol = 1\nentry = "bin/aiv"\n'
-        'operations = ["script.propose"]\npermissions = ["input.read", "output.write"]\n'
-    )
-    run("capability", "install", cap)
+    # 装**真实**的 aiv：源码目录本身就是能力目录（清单在仓根）。
+    run("capability", "install", aiv_root)
     run("capability", "grant", "aiv", "input.read")
     run("capability", "grant", "aiv", "output.write")
     run("capability", "enable", "aiv")

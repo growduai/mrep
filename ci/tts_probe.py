@@ -5,7 +5,7 @@
 静默变了，时长、画面、字幕照样对得上。所以换后端的第一件事是**实测候选模型**，
 与参照旁白（连接器产物）用同一把尺子量，选出最贴的那个，再写回配置。
 
-**尺子**是 aim 的 `scripts/voice/measure_voice.py`（规范 §2.1 的排序公式）。
+**尺子**是 AIP 内置的 `scripts/voice/measure_voice.py`（规范 §2.1 的排序公式）。
 只认差值：参照与候选都用它量，看差多少。合成不是确定性的（同参数连合成三次，
 时长 ±3.3 %、F0 ±0.69 半音），所以每个模型合成多条，**取最贴参照的那一条**。
 
@@ -68,7 +68,7 @@ def char_count(text: str) -> int:
 def env_for(cfg: dict) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.startswith("AIV_TTS_")}
     env["AIV_TTS_CONFIG"] = str(voice_config(cfg))
-    env["AIM_MODEL"] = str(cfg["person"]["model"])
+    env["AIP_MODEL"] = str(cfg["person"]["model"])
     deps = cfg.get("dependencies", {}).get("python")
     if deps:
         env["PYTHONPATH"] = os.pathsep.join(
@@ -107,7 +107,7 @@ def probe(cfg: dict, ref: Path, text: str, models: list[str], samples: int,
           outdir: Path, emotion: str) -> list[dict]:
     aiv = cfg["repos"]["aiv"]
     script = aiv / "video/voice/scripts/synthesize_narration.py"
-    ruler = cfg["repos"]["aim"] / "scripts/voice/measure_voice.py"
+    ruler = cfg["repos"]["aip"] / "workshop/scripts/voice/measure_voice.py"
     if not ruler.is_file():
         raise SystemExit(f"找不到尺子：{ruler}")
     env = env_for(cfg)

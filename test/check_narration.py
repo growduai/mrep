@@ -65,6 +65,7 @@ printf '{{"schema_version":1,"ok":true,"data":{{"media_path":"%s","media_type":"
     run("capability", "grant", "aiv", "input.read")
     run("capability", "grant", "aiv", "output.write")
     run("capability", "enable", "aiv")
+    subprocess.run([aip_bin, "--workspace", ws, "capability", "person", "Teacher", "load", "aiv"], check=True)
 
     doc = base / "doc.md"
     doc.write_text("三角形有三条边。")

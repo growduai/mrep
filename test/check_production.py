@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory() as folder:
     run("capability", "grant", "aiv", "input.read")
     run("capability", "grant", "aiv", "output.write")
     run("capability", "enable", "aiv")
+    subprocess.run([aip_bin, "--workspace", ws, "capability", "person", "Teacher", "load", "aiv"], check=True)
 
     source = base / "lesson.md"
     source.write_text("三角形有三条边。正方形有四条边。")

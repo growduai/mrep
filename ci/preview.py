@@ -461,7 +461,7 @@ def preview(cfg, request, *, resume=None, retry=None, pause_after=None):
                     write(ep / "contract.json", inputs["cards"])
                 if report["storyboard"] == "align":
                     run(aiv, out / "video.log", sys.executable, "bin/aiv", "video", "align",
-                        "--ep", key, AIK_DOCS=str(docs), AIM_MODEL=str(model),
+                        "--ep", key, AIK_DOCS=str(docs), AIP_MODEL=str(model),
                         PYTHONPATH=str(cfg["dependencies"]["python"]))
                 font = subprocess.check_output(
                     [sys.executable, Path(__file__).with_name("font_check.py"), aiv / "video/pipeline",
@@ -471,7 +471,7 @@ def preview(cfg, request, *, resume=None, retry=None, pause_after=None):
                 require(font, "未找到可用字体")
                 for action in ("validate", "brand", "render", "compose", "probe"):
                     run(aiv, out / "video.log", sys.executable, "bin/aiv", "video", action, "--ep", key,
-                        AIV_FONT_FAMILY=font, AIK_DOCS=str(docs), AIM_MODEL=str(model), PYTHONPATH=str(cfg["dependencies"]["python"]))
+                        AIV_FONT_FAMILY=font, AIK_DOCS=str(docs), AIP_MODEL=str(model), PYTHONPATH=str(cfg["dependencies"]["python"]))
                 require(video.is_file(), "缺少成片")
                 run_state.finish([video], font=font)
             else:

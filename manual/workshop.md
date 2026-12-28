@@ -36,7 +36,7 @@ aip presentation studio Teacher make --allow-remote voice check --word 行锁 --
 
 ## 准备环境
 
-将可执行文件放入 PATH。制作引擎、字体和模型规则已编入 AIP。无需检出 AIM 仓库。使用 Python 3.11 或更新版本，图片和音频处理需要 Pillow、NumPy、SciPy、fontTools、pycairo、系统 Cairo、FFmpeg 与 ffprobe。先安装系统库，再在当前终端创建独立环境。
+将可执行文件放入 PATH。制作引擎、字体和模型规则已编入 AIP。使用 Python 3.11 或更新版本，图片和音频处理需要 Pillow、NumPy、SciPy、fontTools、pycairo、系统 Cairo、FFmpeg 与 ffprobe。先安装系统库，再在当前终端创建独立环境。
 
 ```bash
 python3 -m venv .venv

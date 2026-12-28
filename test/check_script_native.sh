@@ -36,8 +36,8 @@ END
     echo '{"schema":3,"voice":{"voice_id":"fixture"},"assets":{"mascot":"portrait.png"},"brand":{"name":"Demo","clips":{"intro":"clip.mp4","outro":"clip.mp4"}}}' > "$tmp/model.json"
     core presentation configure Teacher --channel voice --provider local --model fixture >/dev/null
     core presentation configure Teacher --channel video --provider local >/dev/null
-    if core presentation import-aim Teacher "$tmp/model.json" >/dev/null 2>&1; then exit 1; fi
-    core presentation import-aim Teacher "$tmp/model.json" --logo "$tmp/logo.png" | jq -e '.data.assets | length==4' >/dev/null
+    if core presentation import-model Teacher "$tmp/model.json" >/dev/null 2>&1; then exit 1; fi
+    core presentation import-model Teacher "$tmp/model.json" --logo "$tmp/logo.png" | jq -e '.data.assets | length==4' >/dev/null
     core person commit Teacher -m identity >/dev/null
 fi
 printf '# 几何\n三角形有三条边。正方形有四条边。\n' > "$tmp/doc.md"

@@ -1,7 +1,6 @@
 [repos]
 aip = "../repo/aip"
 aik = "../repo/aik"
-aim = "../repo/aim"
 aid = "../repo/aid"
 aiv = "../repo/aiv"
 aiu = "../repo/aiu"
@@ -33,4 +32,4 @@ progress = "progress.toml"
 reviews = "../review"
 
 [digital_person]
-cli = "../repo/aip/target/debug/aip"
+cli = "../artifacts/package-target/release/aip"

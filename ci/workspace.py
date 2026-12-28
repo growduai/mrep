@@ -8,7 +8,7 @@ import re
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 PATHS = {
     "digital_person": {"cli"},
-    "repos": {"aip", "aik", "aim", "aid", "aiv", "aiu"},
+    "repos": {"aip", "aik", "aid", "aiv", "aiu"},
     "content": {"root"}, "user": {"identity"}, "outputs": {"root"},
     "dependencies": {"node", "python"}, "workflow": {"task", "progress", "reviews", "episodes"},
 }

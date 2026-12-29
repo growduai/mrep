@@ -139,7 +139,7 @@ jobs:
       - name: 验令牌
         run: |
           if [ -z "$COMPONENTS_TOKEN" ]; then
-            echo "::error::缺少 NATIVE_COMPONENTS_READ：离线回归需要 aif 和 aiv。设置：gh secret set NATIVE_COMPONENTS_READ --repo growduai/mrep"
+            echo "::error::缺少 NATIVE_COMPONENTS_READ：离线回归需要 aif、aiv 和 aid。设置：gh secret set NATIVE_COMPONENTS_READ --repo growduai/mrep"
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -182,10 +182,18 @@ jobs:
           cargo build --release --locked --manifest-path repo/aif/Cargo.toml --target-dir artifacts/package-target
           python -m pip install playwright
           python test/check_aif_ui.py "$GITHUB_WORKSPACE/artifacts/package-target/release/aif"
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aid
+          path: repo/aid
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
       - name: 验证能力选择、授权、卸载与旧制作记录恢复
         run: |
           cargo test --release --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target \
             --test operation_registry --test production_recovery --test capability_protocol
+      - name: Python 和 Node 第三方能力生命周期
+        run: python repo/aip/tests/kit_acceptance.py artifacts/package-target/release/aip
       - name: 造测试音轨
         run: |
           ffmpeg -loglevel error -y \

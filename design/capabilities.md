@@ -12,7 +12,7 @@
 | AIF | `Cargo.toml` 引用同级 aip | 通过本地服务复用应用逻辑，页面不直接启动能力 |
 | AIV | 根目录 `capability.toml`、`src/main.rs`、`src/storyboard.rs` | 有 v1 入口。平台子目录的同名文件另作平台规则使用 |
 | AID | `platforms/wechat/capability.toml`、`publish/publishkit/capability.py` | 现有平台限额和适配规则可复用，需单独提供 AIP 入口 |
-| AIU | [仓库清单](../repo/index.md)标注单独授权，本地未检出 | 下文只规定 AIP 需要的分发契约，实际命令、账号和平台支持待核对 |
+| AIU | 仓根 `capability.toml`、`adapter/aiu_adapter.py`、`tests/test_publish_check.py` | 已实现 `publish.check`、`publish.submit`、`publish.status`（当前只支持微信公众号草稿）；账号凭据按引用解析，许可与账号另行核对 |
 
 ### 自己制作能力
 

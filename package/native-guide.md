@@ -19,7 +19,7 @@ export AIP_WORKSPACE="$HOME/aip-demo"
 ./bin/aip presentation studio Teacher doctor
 ```
 
-Windows 核心包另有 bin\aif.exe，是同一工作区的本机 Web 界面，运行后打开终端输出的地址，说明见包内 aif.md。macOS 与 Linux 核心包只含 AIP。标准包附带文档能力 aik 和视频能力 aiv。按需安装可信组件，下面以 aik 为例。
+Windows 与 macOS 核心包另有本机 Web 界面（Windows 是 bin\aif.exe，macOS 是 bin/aif），运行后打开终端输出的地址，说明见包内 aif.md。Linux 核心包只含 AIP。标准包附带文档能力 aik、视频能力 aiv，以及 Python 编写的 aid 与 aiu。按需安装可信组件，下面以 aik 为例。
 
 ```bash
 ./bin/aip capability install "$PWD/extensions/aik"

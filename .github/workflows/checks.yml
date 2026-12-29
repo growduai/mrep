@@ -54,6 +54,8 @@ jobs:
         run: python3 test/check_kernel_boundary.py
       - name: 出包契约
         run: python3 test/check_native_packaging.py
+      - name: 能力清单声明
+        run: python3 test/check_capability_declarations.py
 
   python:
     name: 工作台脚本

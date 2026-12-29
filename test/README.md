@@ -5,6 +5,7 @@
 ```bash
 python3 test/check_kernel_boundary.py
 python3 test/check_native_packaging.py
+python3 test/check_capability_declarations.py
 python3 test/check_provider_wizard.py "$AIP" "$CLIP"
 python3 test/check_studio.py "$AIP" "$CLIP"
 python3 test/check_narration.py "$AIP" "$CLIP" "$AIV"
@@ -12,6 +13,8 @@ python3 test/check_production.py "$AIP" "$AIV" "$CLIP" ["$FONT"]
 ```
 
 `check_native_packaging.py` 不需要二进制：它核出包契约——能力清单的 `sha256` 与 `target_platform` 必须留在顶层（追加到末尾会落进 `[operation_specs.…]` 表，宿主于是不校验入口摘要与目标平台），打包器与校验器共用同一份成员清单（否则 macOS 核心包会被校验器判成「unexpected archive member」）。
+
+`check_capability_declarations.py` 核能力清单的流水线声明：每个能力都要声明 `[pipelines]`，阶段引用的操作必须在 `operations` 里，阶段名合法且不重复，阶段的审核门要与 `operation_specs` 的 `review` 一致，每个操作都要出现在某个阶段里。流水线由能力方描述、宿主只校验——能力方漏声明，流程就会在半路断掉。
 
 **前置条件**：渲染要 PATH 上的 `python3` 装得下 Pillow 与 fontTools（`python3 -m pip install Pillow fontTools`），另需带 libx264 的 FFmpeg（`ffmpeg` 与 `ffprobe`）。
 

@@ -79,7 +79,9 @@ def flow(label, capability, folder):
     result = run("production", "create", "--person", "Teacher", "--source", source,
                  "--title", "fixture", "--max-chars", "20")
     production = result["production_id"]
-    task = result["script_task_id"]
+    # 阶段由能力清单声明：这里按声明的阶段 id 找，别在测试里写死业务名。
+    stages = {s["stage_id"]: s for s in result["stages"]}
+    task = stages["script"]["task_id"]
     assert result["task_state"] == "ReviewRequired", result
     script = run("task", "script-review", task)
     assert "正方形有四条边。" in script["body"], script
@@ -91,7 +93,9 @@ def flow(label, capability, folder):
     report = run("production", "doctor", "--person", "Teacher", production)
     assert report["provider"]["ok"], report
     assert report["provider"]["capability"] == "aiv", report
-    assert report["recording"]["ok"] is False, report
+    # 录音还没导入：宿主要报「哪个阶段缺什么」，不能替能力方编。
+    missing = [n["missing"] for n in report["needs"]]
+    assert any(m["item"] == "recording" for group in missing for m in group), report
     wav = folder / f"recording-{label}.wav"
     subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip, "-vn", wav], check=True)
     run("task", "recording", task, "--person", "Teacher", "--input", wav,
@@ -105,17 +109,21 @@ def flow(label, capability, folder):
         raise
     assert resumed["stage"] == "render", resumed
     status = run("production", "status", "--person", "Teacher", production)
-    assert status["storyboard_task"]["state"] == "Completed", status
-    assert status["render_task"] is None, status
+    got = {s["stage_id"]: s for s in status["production"]["stages"]}
+    assert got["storyboard"]["state"] == "completed", status
+    assert got["render"]["task_id"] is None, status
     try:
         resumed = run("production", "resume", "--person", "Teacher", production,
                       "--subtitle-chars", "4")
     except Exception:
         print(run("production", "status", "--person", "Teacher", production))
         raise
-    assert resumed["stage"] == "review", resumed
+    # 最后一步跑完就是待交付：导出本身就是交付前的人工确认。
+    assert resumed["stage"] == "render", resumed
+    assert resumed["next_action"] == "export", resumed
     status = run("production", "status", "--person", "Teacher", production)
-    assert status["render_task"]["state"] == "Completed", status
+    got = {s["stage_id"]: s for s in status["production"]["stages"]}
+    assert got["render"]["state"] == "completed", status
 
     output = folder / f"final-{label}.mp4"
     exported = run("production", "export", "--person", "Teacher", production,

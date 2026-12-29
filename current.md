@@ -23,7 +23,9 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 
 架构目标定为「内核稳定、能力可插拔、业务零侵入」，规则与偏差台账见[架构三原则](docs/011-架构三原则与内核边界.md)。边界门禁为 `python3 test/check_kernel_boundary.py`。
 
-首轮整改已完成：宿主支持能力清单的 `operation_specs`（平台、外部影响、审核、账号凭据格式与审核产物）与 `pipelines` 声明（aiv、aid、aiu、aik 四个扩展的清单都已声明）；宿主按操作解析能力提供者，不再写死 `aiv`、`aid`、`aiu`；发布与分发的平台、凭据规则来自清单；审核快照产物类型由清单声明。内核层（`src/core`、`src/ports`、`src/services`）仍为零业务侵入；`src/app` 中按能力 ID 分支的**违规为 0 处**，剩下的命中分三类登记在案：市场文案、兼容兜底登记、发行仓库清单。偏差台账 D1–D8 中 D2、D8 已整改，D1、D3、D4、D5、D7 部分整改，D6 待办。
+首轮整改已完成：宿主支持能力清单的 `operation_specs`（平台、外部影响、审核、账号凭据格式与审核产物）与 `pipelines` 声明（aiv、aid、aiu、aik 四个扩展的清单都已声明）；宿主按操作解析能力提供者，不再写死 `aiv`、`aid`、`aiu`；发布与分发的平台、凭据规则来自清单；审核快照产物类型由清单声明。内核层（`src/core`、`src/ports`、`src/services`）仍为零业务侵入；`src/app` 中按能力 ID 分支的**违规为 0 处**，唯一的例外是发行仓库清单（`preflight.rs`）。偏差台账 D1–D8 中 D1、D2、D3、D7、D8 已整改，D4、D5 部分整改，D6 待办。
+
+第二轮整改（2026-12-29）把宿主真正改成按清单驱动：**制作记录去业务化（D1）**——`productions` 只留「记录 + 当前阶段 + 流水线 + 选项」，每个阶段一行放在 `production_stages`，阶段 id、顺序、操作、上下文需求与产物类型全部取自清单的 `pipelines`（迁移 0030）；**审核快照模板化（D3）**——`script_reviews` 改为通用 `reviews` 表，审核对象类型由清单 `review_artifact` 声明，旧登记兜底已删除（迁移 0031）；**市场文案与兼容兜底从清单生成（D7）**——能力市场与操作规格都从清单读，宿主的 `catalog.rs` 只剩自有内置能力（口播与录音、素材工作室）的说明文字（迁移 0032 记下创建时的选项）。
 
 ## AIP 素材工具迁移
 
@@ -31,9 +33,9 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 
 ## 下一步
 
-- 按[架构三原则](docs/011-架构三原则与内核边界.md)继续整改：D1 制作记录表去业务化（阶段取值改由能力回执驱动）、D3 审核快照模板化、D7 市场文案与兼容兜底登记从清单生成。
-- aiv、aid、aiu、aik 清单已补 `operation_specs`；未声明该字段的历史安装仍按旧登记兜底，计划在 v0.3.0 移除兜底。
-- 四个扩展的清单都已声明 `pipelines`，宿主能解析并校验（阶段引用的操作必须在清单里声明）；但**宿主还没有按流水线驱动流程**——制作记录的分镜/渲染顺序仍由 `production` 写死，下一步是让阶段顺序从清单来。
+- 按[架构三原则](docs/011-架构三原则与内核边界.md)继续整改：D4 发布意图仍在宿主、D5 图文入口仍是薄适配层、D6 素材工作室与口播录音流程仍内置（这三项要定「通用体验」还是「下沉能力」）。
+- aiv、aid、aiu、aik 清单已补 `operation_specs`；宿主已不再按旧登记兜底——没声明 `operation_specs` 的清单，其操作不进市场、不进自动编排，v0.3.0 前需给历史安装补声明。
+- 四个扩展的清单都已声明 `pipelines`，宿主已按它驱动流程（阶段顺序、上下文需求、审核门都从清单来）；下一步是让更多扩展声明 `context` 与 `from`，并把「还缺什么」在 CLI 与页面上一致地展示。
 - 按[开发计划](docs/010-v0.2.0开发计划.md)验收声音、图片和品牌视频工具的在线生成与跨平台构建，验证同一人物从新建到品牌成片的完整过程。
 - v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
@@ -41,6 +43,8 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 - 第 3、4 项已做：门禁进 CI（Workspace checks 跑边界、出包契约、能力清单声明、工作台脚本与五条离线回归），aif、aiu、aiv、aid 各补最小 workflow（Rust 门禁 / pytest）；文档口径对齐代码（AIU 的 submit/status 状态、标准包组成、Windows 验收范围、检出状态、边界例外）。剩下的：aif 的 workflow 还在 `feat/lan-access` 分支上（合进 main 才触发）；`check_aif_ui.py`（Playwright 浏览器验收）还没进 CI。
 
 ## 仓库同步
+
+- 2026-12-29：架构整改第二轮，宿主改成按能力清单驱动（D1、D3、D7）。**制作记录去业务化**：`productions` 不再固化和口播、分镜、成片三个业务阶段，只留「记录 + 当前阶段 + 流水线名 + 提供方 + 选项」，阶段行挪到新表 `production_stages`（迁移 0030），阶段 id、顺序、每阶段调什么操作、需要哪些上游材料（`artifact` 已通过的审核产物、`recording` 同稿录音、`identity` 人物素材）、上游取自哪个阶段、该阶段交付什么产物，全部由清单的 `pipelines` 段声明。宿主按声明推进：**一次「继续」只走一个阶段**，已经完成的阶段自动跳过（人做过的审核不被一次点击花掉），阶段要的上游材料没备齐就报出缺哪项、为什么缺并停在原地，不替能力方编造。**审核快照模板化**：`script_reviews` 改为通用 `reviews` 表，审核对象类型由清单 `review_artifact` 声明（迁移 0031），旧数据搬过来记为 `script`；`script_recordings` 与 `narration_candidates` 重建为外键指向它。清单没声明审核对象的操作不进审核。**市场文案与兜底从清单生成（D7）**：能力市场的条目、名称、简介、说明、提供方全部来自各能力自己的清单（未安装的取自扩展目录里的清单，已安装的取自它自己的清单），宿主不再内置任何能力的介绍；操作规格与能力清单校验也不再调宿主的登记表，旧清单的兼容兜底删除——没声明 `operation_specs` 的操作不进市场、不进自动编排。能力侧的请求形状随之改为读 `req["context"]["artifact"]` 等字段，上游材料由宿主按声明放进 `context` 对象。**记住创建时的选项**（迁移 0032）：字数上限与字幕字数记在制作记录上，继续推进时用回当初的值，CLI 与 AIF 都不必让人再填一遍。CLI 新增 `production create --pipeline`（多条流水线时指定）、`--subtitle-chars`；`resume` 的两个选项改为可选。页面侧：制作记录按清单显示阶段标题与「还缺什么」，AIF 新建制作返回 `pipeline`/`stage`/`task_id`/`stages`，`resume` 新增 `pending`（现在等人做的事：缺材料还是停在审核门）。台账 D1、D3、D7 改为已整改，D2、D8 早已完成，D4、D5 部分整改，D6 待办；Q1、Q2 定案：阶段由清单声明，通用制作记录表（两张）能承载全部业务。文档同步：`docs/011` 台账与判据、`docs/009` 协议（`[meta]` 与 `pipelines` 阶段字段）、`design/capabilities.md`（现状表标注 D1–D6、AIV 操作表改成 `context` 形状）、`repo/aip/docs`（detailed-design 迁移、modules、runtime、cli、user-guide、testing）、`repo/aif/docs/design.md` 与 README、`current.md`。验证：`cargo test --release` 全绿、`cargo clippy -D warnings` 干净（顺带修了两个新工具链才报的 lint：aip `recording.rs` 的 match 折叠、aif `market.rs` 的无用 `format!`）、aif `cargo test` 17 条全绿且前端 `vue-tsc + vite build` 通过、`test/check_production.py` 两种形态都通、`check_narration.py`/`check_studio.py`/`check_provider_wizard.py`/`check_person_workspaces.py` 全过、边界门禁与能力清单自检通过、工作台 pytest 20 条通过、aid/aiu/aik 自测全过。
 
 - 2026-12-29：私有仓的 CI 起不来，原因是账号而不是代码——`growduai/aif`、`aik`、`aiv`、`aid`、`aiu` 的 workflow 都是「job 没有启动：recent account payments have failed or your spending limit needs to be increased」。私有仓吃账号的 Actions 分钟，额度或付款没解决前，四个扩展的门禁形同虚设。工作台（公开仓）的 CI 不受影响：补上密钥后第一次真跑，三条检查（边界与出包契约、工作台脚本、五条离线回归）全绿。工作台的 workflow 之前红着是另一回事：仓库里根本没有 `NATIVE_COMPONENTS_READ` 密钥，已按本机 gh 令牌（对五个私有仓有读权限）补上；换成只读这几个仓的细粒度 PAT 更稳妥。补密钥后还发现两处真缺的东西：`python` job 少了 `ci/preview.py` 要的 PyYAML，少了脚本自测要读的知识目录 `growdu/blog`（公开仓），还少了交接用例要跑的 `repo/aiu`——补齐后本地按 CI 的检出集跑过，20 条全过。
 

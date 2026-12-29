@@ -29,11 +29,10 @@ FORBIDDEN = [
 # 具体能力 ID：宿主不应按能力 ID 分支，出现在通用层即视为耦合。
 CAPABILITY_IDS = [r'"aiv"', r'"aid"', r'"aiu"', r'"aik"', r"'aiv'", r"'aid'", r"'aiu'", r"'aik'"]
 
-# 按能力 ID 分支的已知例外：市场文案、发行清单与兼容兜底登记。
+# 按能力 ID 分支的已知例外：只有发行仓库清单还需要按仓名列。
+# 市场文案与操作登记已改为从能力清单生成（D7），不再有例外。
 ID_ALLOWED = {
-    "catalog.rs": "D7 市场文案",
     "preflight.rs": "发行仓库清单",
-    "operations.rs": "兼容兜底登记",
 }
 
 APP_ALLOWED = {

@@ -8,11 +8,13 @@
 
 | 组件 | 已核对的依据（相对子仓库） | 接入判断 |
 |---|---|---|
-| AIP | `src/app/capability.rs`、`task.rs`、`production.rs`、`script_review.rs` | 通用进程调用已存在，口播审核与录音绑定含 AIV 专用逻辑 |
+| AIP | `src/app/capability.rs`、`task.rs`、`production.rs`、`script_review.rs`、`pipeline.rs` | 通用进程调用已存在；阶段顺序、审核对象类型与操作规格由清单声明，宿主不按能力 ID 分支（D1、D3、D7 已整改） |
 | AIF | `Cargo.toml` 引用同级 aip | 通过本地服务复用应用逻辑，页面不直接启动能力 |
 | AIV | 根目录 `capability.toml`、`src/main.rs`、`src/storyboard.rs` | 有 v1 入口。平台子目录的同名文件另作平台规则使用 |
 | AID | `platforms/wechat/capability.toml`、`publish/publishkit/capability.py` | 现有平台限额和适配规则可复用，需单独提供 AIP 入口 |
 | AIU | 仓根 `capability.toml`、`adapter/aiu_adapter.py`、`tests/test_publish_check.py` | 已实现 `publish.check`、`publish.submit`、`publish.status`（当前只支持微信公众号草稿）；账号凭据按引用解析，许可与账号另行核对 |
+
+偏差台账 D1–D8 见[架构三原则 §4.4](../docs/011-架构三原则与内核边界.md#44-当前偏差台账)。与本文相关的四项：D1（制作记录表去业务化）与 D3（审核快照模板化）已整改——阶段与审核对象由清单声明；D7（市场文案与兼容兜底登记从清单生成）已整改——市场条目与操作规格从清单生成，旧清单的兜底登记已移除；D2（按操作解析提供者）、D8（平台与凭据格式来自清单）此前已整改。D4（发布意图）、D5（图文入口）、D6（素材工作室与录音流程）仍部分内置，见台账。
 
 ### 自己制作能力
 
@@ -31,10 +33,12 @@
 | 操作 | AIP 准备 | 返回及下一步 |
 |---|---|---|
 | `script.propose` | 一份 UTF-8 document，`options.max_chars` 为正整数 | script 候选，等待口播审核 |
-| `storyboard.plan` | `script_task_id` 指向同人物同提交的口播任务，宿主注入通过的 script、匹配的 recording 和可用 identity | storyboard，供预览核对 |
-| `video.render` | 重查同样的口播和录音依赖，提供 recording.wav 及摘要和可用人物素材 | 从结果中取 video，核对成片后交付 |
+| `storyboard.plan` | `from_task_id` 指向同人物同提交的上游阶段任务；宿主按清单声明的 `context` 注入 `context.artifact`（已通过的审核产物）、`context.recording`（同稿录音）与 `context.identity`（人物素材） | storyboard，供预览核对 |
+| `video.render` | 同上，另加 `recording.wav` 输入文件与摘要 | 从结果中取 video，核对成片后交付 |
 
-分镜预览和渲染都依赖口播任务。现有渲染入口不要求传入前一次分镜文件。若产品要求锁定审定分镜，需扩展渲染输入并校验其摘要。
+上游材料由清单的 `pipelines` 段声明（每阶段的 `context`、`from`、`assets`、`artifact`），宿主按声明取用并放进请求的 `context` 对象；能力侧读 `req["context"]["artifact"]` 等字段，不再读顶层的 `script`/`recording`。清单没声明 `context` 的阶段，宿主不注入任何材料。
+
+分镜预览和渲染都依赖上游阶段任务。现有渲染入口不要求传入前一次分镜文件。若产品要求锁定审定分镜，需扩展渲染输入并校验其摘要。
 
 ## 2. 安装和一次调用
 
@@ -94,9 +98,13 @@ review = true
 
 操作与权限使用小写字母、数字、点或下划线。新增操作优先使用“对象.动作”。保持 v1 信封，业务参数放 options，业务结果用 artifacts 引用文件。新增字段不得改变现有含义。破坏通信兼容性时升级协议。操作登记属于 AIP 应用层设计，不假设 v1 已支持自动生成界面。
 
-操作约束由能力方在清单的 `operation_specs` 中逐项声明：支持平台、是否产生外部影响、是否需要人工审核、是否需要账号凭据及凭据格式。宿主据此校验并解析能力提供者，不再内置能力 ID、平台名或业务校验；详见[能力协议的操作声明](009-能力接口与工作区.md#操作声明)。未声明 `operation_specs` 的旧清单仍可安装，宿主按旧登记兜底。
+操作约束由能力方在清单的 `operation_specs` 中逐项声明：支持平台、是否产生外部影响、是否需要人工审核、是否需要账号凭据及凭据格式、该操作的审核产物类型（`review_artifact`）。宿主据此校验并解析能力提供者，不再内置能力 ID、平台名或业务校验；详见[能力协议的操作声明](009-能力接口与工作区.md#操作声明)。未声明 `operation_specs` 的旧清单仍可安装，但宿主不再按旧登记兜底——清单没声明的操作不进市场、不进自动编排。
 
-多阶段流程同样由能力方声明：清单的 `pipelines` 给出阶段 ID、阶段操作与该阶段是否停在人工门前。宿主校验阶段引用的操作必须在 `operations` 里，阶段名合法且不重复；阶段的审核门要与 `operation_specs` 的 `review` 一致，两处说法不同宿主不知道听谁的。aiv（口播稿→分镜→成片）、aid（图文适配）、aiu（预检→提交→回读）与 aik（候选稿）都已声明。宿主目前只校验这份声明，还没有按它驱动流程——制作记录的阶段顺序仍写死在宿主里。
+市场条目与操作说明也来自清单：`[meta]` 的 `provider`、`name`、`summary`、`description` 与逐项 `operation_specs` 的标题与说明就是页面上看到的一切。宿主不内置任何能力的介绍文案，新增能力不用改宿主。
+
+多阶段流程同样由能力方声明：清单的 `pipelines` 给出阶段 ID、阶段操作、该阶段是否停在人工门前、该阶段需要的上游材料（`context`：`artifact` 上游已接受的产物、`recording` 同稿录音、`identity` 人物素材）、上游取自哪个阶段（`from`）、是否要人物素材文件（`assets`）与该阶段交付的产物类型（`artifact`）。宿主校验阶段引用的操作必须在 `operations` 里，阶段名合法且不重复；阶段的审核门要与 `operation_specs` 的 `review` 一致，两处说法不同宿主不知道听谁的。aiv（口播稿→分镜→成片）、aid（图文适配）、aiu（预检→提交→回读）与 aik（候选稿）都已声明。
+
+宿主已按这份声明驱动流程：制作记录的阶段顺序、阶段标题与上下文需求都从清单来（`src/app/pipeline.rs`），一次「继续」推进一个阶段，已完成的阶段自动跳过，缺上游材料时报出缺哪项并停在原地。审核快照的对象类型同样取自 `review_artifact`，宿主不认「口播」这种业务形态。
 
 ### AID 图文适配（已实现 wechat）
 

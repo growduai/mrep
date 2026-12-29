@@ -248,8 +248,10 @@ def package(edition, refs, host):
         members, _ = package_members(edition, host)
         produced = {str(p.relative_to(root)).replace(os.sep, "/") for p in root.rglob("*") if p.is_file()}
         # Python 组件按目录整体放行，成员清单只覆盖具名文件。
-        produced = {f for f in produced if not f.startswith(("extensions/aid/", "extensions/aiu/"))}
-        missing, extra = members - produced, produced - members
+        extra = produced - members
+        if edition == "standard":
+            extra = {f for f in extra if not f.startswith(("extensions/aid/", "extensions/aiu/"))}
+        missing = members - produced
         if missing or extra:
             raise ValueError(f"package members mismatch: missing={sorted(missing)} extra={sorted(extra)}")
         files = {str(p.relative_to(root)).replace(os.sep, "/"): digest(p)

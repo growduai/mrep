@@ -84,9 +84,18 @@ jobs:
           persist-credentials: false
       - name: Check native packaging contract
         run: python3 test/check_native_packaging.py
+      - uses: actions/setup-node@v4
+        if: runner.os == 'macOS'
+        with:
+          node-version: '22'
+      - name: Build pinned AIF web assets
+        if: runner.os == 'macOS'
+        run: |
+          npm --prefix repo/aif/web ci
+          npm --prefix repo/aif/web run build
       - name: Install render dependencies
         run: |
-          python -m pip install Pillow fonttools
+          python -m pip install Pillow fonttools numpy
           if [[ "$RUNNER_OS" == Linux ]]; then
             sudo apt-get update
             sudo apt-get install -y ffmpeg jq libdigest-sha-perl

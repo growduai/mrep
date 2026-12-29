@@ -139,7 +139,7 @@ jobs:
       - name: 验令牌
         run: |
           if [ -z "$COMPONENTS_TOKEN" ]; then
-            echo "::error::缺少 NATIVE_COMPONENTS_READ：离线回归要装私有能力仓（aiv）。设置：gh secret set NATIVE_COMPONENTS_READ --repo growduai/mrep"
+            echo "::error::缺少 NATIVE_COMPONENTS_READ：离线回归需要 aif 和 aiv。设置：gh secret set NATIVE_COMPONENTS_READ --repo growduai/mrep"
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -165,6 +165,23 @@ jobs:
           cargo build --release --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target
           # 源码形态的入口 bin/aiv 转交给仓里的 target/release/aiv，产物必须落在这个位置。
           cargo build --release --locked --manifest-path repo/aiv/Cargo.toml
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aif
+          path: repo/aif
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 验证 AIF 与 AIP 主分支兼容性
+        run: |
+          npm --prefix repo/aif/web ci
+          npm --prefix repo/aif/web run build
+          cargo test --release --locked --manifest-path repo/aif/Cargo.toml --target-dir artifacts/package-target
+          cargo build --release --locked --manifest-path repo/aif/Cargo.toml --target-dir artifacts/package-target
+          python -m pip install playwright
+          python test/check_aif_ui.py "$GITHUB_WORKSPACE/artifacts/package-target/release/aif"
       - name: 造测试音轨
         run: |
           ffmpeg -loglevel error -y \

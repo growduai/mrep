@@ -27,6 +27,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         click('保存版本')
         page.get_by_text('已保存版本。').wait_for()
         click('成长')
+        expect(page.locator('.growth input[type=file]')).to_be_enabled()
         page.locator('.growth input[type=file]').set_input_files({'name':'lesson.md','mimeType':'text/markdown','buffer':'数据库恢复'.encode()})
         page.get_by_text('已导入 lesson.md',exact=False).wait_for()
         click('长期记忆')

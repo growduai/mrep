@@ -32,6 +32,7 @@ core person create --name Teacher --bio Fixture >/dev/null
 core capability install "$cap" >/dev/null
 for p in input.read output.write; do core capability grant aik "$p" >/dev/null; done
 core capability enable aik >/dev/null
+core capability person Teacher load aik >/dev/null
 next_item() { core task next --person Teacher --queue queue.json | jq -r .data.next.id; }
 for item in a b; do
     [[ $(next_item) == "$item" ]]

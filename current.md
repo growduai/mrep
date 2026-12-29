@@ -6,6 +6,10 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
+## 本地交付验收（2026-12-29）
+
+macOS arm64 的 v0.2.0-alpha.2 核心包与标准包按 package/native.json 构建，归档校验、解压回归和两次恢复验证通过。AIF c7b9a83 已适配 AIP 7b0570c 的制作流水线，16 项接口等测试、Chrome 成长与版本恢复、20 项工作台脚本测试通过。标准包回归使用离线合成素材。跨平台发布和在线生成仍待验收。
+
 ## 数字人制作
 
 形象迭代使用 portrait-recipe 和 portrait-compare，见[八步操作](manual/portrait.md)。本地已验证双候选、对照、定稿和导出主图一致，沿用 Growdu 无铭牌和有铭牌素材，未调用图片服务，未训练模型权重。
@@ -40,7 +44,7 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 - v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
 - 独立验证中文字体、扩展授权和失败恢复。分发需要单独授权。
-- 第 3、4 项已做：门禁进 CI（Workspace checks 跑边界、出包契约、能力清单声明、工作台脚本与五条离线回归），aif、aiu、aiv、aid 各补最小 workflow（Rust 门禁 / pytest）；文档口径对齐代码（AIU 的 submit/status 状态、标准包组成、Windows 验收范围、检出状态、边界例外）。剩下的：aif 的 workflow 还在 `feat/lan-access` 分支上（合进 main 才触发）；`check_aif_ui.py`（Playwright 浏览器验收）还没进 CI。
+- 第 3、4 项已做：门禁进 CI（Workspace checks 跑边界、出包契约、能力清单声明、工作台脚本与五条离线回归），aif、aiu、aiv、aid 各补最小 workflow（Rust 门禁 / pytest）；文档口径对齐代码（AIU 的 submit/status 状态、标准包组成、Windows 验收范围、检出状态、边界例外）。剩下的：aif 的 workflow 还在 `feat/lan-access` 分支上（合进 main 才触发）；工作台 checks.yml 已加入 AIF 跨仓测试及 Playwright 浏览器验收，待远端运行。
 
 ## 仓库同步
 

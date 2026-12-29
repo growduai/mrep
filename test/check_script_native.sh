@@ -25,6 +25,7 @@ core person create --name Teacher --bio Fixture >/dev/null
 core capability install "$cap" >/dev/null
 for p in input.read output.write; do core capability grant aiv "$p" >/dev/null; done
 core capability enable aiv >/dev/null
+core capability person Teacher load aiv >/dev/null
 if [[ -n ${TEST_IDENTITY_CLIP:-} ]]; then
     cp "$TEST_IDENTITY_CLIP" "$tmp/clip.mp4"
     python3 - "$tmp" <<'END'
@@ -53,6 +54,7 @@ if [[ -n ${3:-} ]]; then
     core capability install "$tmp/aik" >/dev/null
     for permission in input.read output.write; do core capability grant aik "$permission" >/dev/null; done
     core capability enable aik >/dev/null
+    core capability person Teacher load aik >/dev/null
     echo '{"items":[{"id":"math","file":"math.json"}]}' > "$tmp/knowledge/content/collections.json"
     echo '{"id":"math","title":"数学","series_order":["g"]}' > "$tmp/knowledge/content/math.json"
     echo '{"id":"g","collection_id":"math","title":"几何"}' > "$tmp/knowledge/content/series/math-g.json"
@@ -207,14 +209,14 @@ voice_config changed
 reject_recording
 voice_config fixture
 recording_hash=$(recording | jq -er .data.recording_sha256)
-jq -n --arg parent "$task" '[{kind:"tool",name:"aiv",content:({operation:"storyboard.plan",script_task_id:$parent,options:{subtitle_chars:4},output_dir:"out"}|tojson)},{kind:"deliver"}]' > "$tmp/board.json"
+jq -n --arg parent "$task" '[{kind:"tool",name:"aiv",content:({operation:"storyboard.plan",stage:"storyboard",from_task_id:$parent,options:{subtitle_chars:4},output_dir:"out"}|tojson)},{kind:"deliver"}]' > "$tmp/board.json"
 board=$(create_task "$tmp/board.json" | jq -er .data.task_id)
 core task run "$board" | jq -e '.data.state=="Completed"' >/dev/null
 jq -e --arg hash "$recording_hash" '.recording.recording_sha256==$hash and (.scenes|map(.subtitle)|join(""))=="正方形有四条边。" and .scenes[0].start_ms==0 and .scenes[-1].end_ms==2000' "$tmp/ws/staging/tasks/$board/"*/out/storyboard.json >/dev/null
 echo "PASS: storyboard uses reviewed revision and spans recording"
 if [[ ${CHECK_RENDER:-0} == 1 ]]; then
     cp "$adapter" "$cap/bin/"
-    jq '.[0].content |= (fromjson | .operation="video.render" | tojson)' "$tmp/board.json" > "$tmp/render.json"
+    jq '.[0].content |= (fromjson | .operation="video.render" | .stage="render" | tojson)' "$tmp/board.json" > "$tmp/render.json"
     render_task() {
         render_id=$(create_task "$tmp/render.json" | jq -er .data.task_id)
         "$app" --workspace "$tmp/ws" --json task run "$render_id" >/dev/null

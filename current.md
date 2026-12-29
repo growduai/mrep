@@ -37,10 +37,11 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 - v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
 - 独立验证中文字体、扩展授权和失败恢复。分发需要单独授权。
-- 第 3 项仍未做：`check_kernel_boundary.py` 与 `test/` 下的脚本还没进 CI，aif 与 aiu 仍没有 workflow。
+- 第 3 项已做：门禁进 CI（Workspace checks 跑边界、出包契约、工作台脚本与五条离线回归），aif 与 aiu 各补最小 workflow（Rust 门禁 / 各平台 pytest）。剩下的：aif 与 aiu 的 workflow 只在各自仓里跑，还没被工作台的 CI 拉起来；aiv、aid、aiu 仍没有 workflow；`check_aif_ui.py`（Playwright 浏览器验收）还没进 CI。
 
 ## 仓库同步
 
+- 2026-12-29：门禁进 CI。工作台新增 [Workspace checks](.github/workflows/checks.yml)：边界门禁与出包契约（只查源码）、工作台脚本自测（20 条 pytest）、五条离线回归（向导、隔离、素材、口播、成片——编译真 aip 与真 aiv，音轨由 ffmpeg 现造）。`repo/aif` 补 Rust 门禁 workflow（前端先构建，`build.rs` 要 `web/dist`），`repo/aiu` 补各平台 pytest workflow（每个平台目录都是独立项目根，要分别跑）。顺手补上 `check_studio.py` 缺的三份替身素材（`clip.mp4`、`test.wav`、`pic.png`）——脚本在仓里引用它们，缺了这条回归谁也跑不了。
 - 2026-12-29：修 native 流水线（出包这一侧的两处硬伤）。**清单键落表**：`sha256` 与 `target_platform` 改为插到第一张表之前（顶层键必须留顶层），宿主于是真的会校验入口摘要与目标平台——实测篡改入口字节后安装被拒（「entry 摘要不匹配」）。**校验器与打包器互相否定**：成员清单收进 `ci/native_package.py::package_members`，两边共用，macOS 核心包不再被校验器判成「unexpected archive member」（旧校验器对同一个包确实报这句）。**CI 检出不全**：`native.yml` 补 aif、aid、aiu 三个 checkout，固定提交也从三个扩到六个。守卫见 `test/check_native_packaging.py`（已进 native workflow）。渲染失败后不可重跑的问题也一并修了：`production resume` 现在把任务的真实失败原因带出来，不再被「任务状态 Failed 不可运行」盖住（`repo/aip` 的 `production_recovery` 用例）。
 - 2026-12-28：aiv 的**源码形态**装得上了。`bin/aiv` 增加协议形态（没有命令参数、stdin 是管道时把请求原样转交给 `target/release/aiv`；适配器没编译就回一条 `DEPENDENCY_MISSING` 的回执，而不是让人只看见「退出状态 1」），Rust 侧补源码形态的渲染器定位，`adapters/render.py` 补仓内字体兜底。此前清单指向的入口是 Python 命令入口——说不了能力协议，宿主只会报「退出状态 1」，`aip capability install repo/aiv` 装上也是坏的。现在源码目录本身就是一份能力目录，装上即用。
 - 2026-12-28：`test/check_production.py` 改成装**真能力**（清单原文、原生入口、仓库里的渲染器与字体）并跑两种形态——源码形态与发布形态（按出包脚本的布局摆一份）；`test/check_narration.py` 同样换成真能力。红了一周的那条回归已绿：口播 → 审核 → 录音 → 分镜 → 成片 → 导出，两种形态都通。

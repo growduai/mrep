@@ -31,6 +31,8 @@ from ci.native_package import (  # noqa: E402
 )
 
 COMPONENTS = ("aiv", "aid", "aiu", "aik")
+# 入口在仓里的组件：aik 的入口是出包脚本编译出的二进制，仓里没有。
+REPO_ENTRY = {"aiv", "aid", "aiu"}
 SHA = "0" * 64
 HOST_NAME = "linux-x86_64"
 
@@ -63,10 +65,11 @@ def check_manifest(component):
         print(f"[note] {component}：清单末尾是表，追加写法确实无效（已由插入写法修正）")
 
     entry = repo / data["entry"]
-    if not entry.is_file():
-        raise AssertionError(f"{component}：入口不存在 {data['entry']}")
-    if not entry.name.endswith(".cmd") and not os.access(entry, os.X_OK):
-        raise AssertionError(f"{component}：入口没有可执行权限")
+    if component in REPO_ENTRY:
+        if not entry.is_file():
+            raise AssertionError(f"{component}：入口不存在 {data['entry']}")
+        if not entry.name.endswith(".cmd") and not os.access(entry, os.X_OK):
+            raise AssertionError(f"{component}：入口没有可执行权限")
 
     # 走打包器真正写清单的那条路径：写出来的清单必须顶层带摘要与目标平台，
     # 且摘要与实际入口一致——宿主安装时正是这么核对的。
@@ -74,7 +77,11 @@ def check_manifest(component):
         ext = Path(tmp) / "ext"
         (ext / "bin").mkdir(parents=True)
         target = ext / "bin" / Path(data["entry"]).name
-        shutil.copy2(entry, target)
+        if entry.is_file():
+            shutil.copy2(entry, target)
+        else:
+            # 入口由出包脚本编译产出（aik）：摆一个占位文件照样能核对摘要与目标平台。
+            target.write_bytes(b"built by the packager")
         write_capability_manifest(ext, raw.rstrip(), target, HOST_NAME)
         written = tomllib.loads((ext / "capability.toml").read_text(encoding="utf-8"))
         if written.get("sha256") != digest(target):

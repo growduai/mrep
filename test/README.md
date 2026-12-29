@@ -15,12 +15,16 @@ python3 test/check_production.py "$AIP" "$AIV" "$CLIP" ["$FONT"]
 
 **前置条件**：渲染要 PATH 上的 `python3` 装得下 Pillow 与 fontTools（`python3 -m pip install Pillow fontTools`），另需带 libx264 的 FFmpeg（`ffmpeg` 与 `ffprobe`）。
 
+**固定输入**：`clip.mp4`（3 秒无声视频+测试音轨）、`test.wav`（口播音轨）、`pic.png`（占位图）是 `check_studio.py` 的替身素材，仓里已带；`$CLIP` 可以给仓里任一份含音轨的 MP4。
+
+**门禁**：这些脚本由 [Workspace checks](../.github/workflows/checks.yml) 在每次推送与 PR 上跑——门禁不在 CI 里，就等于没有门禁。
+
 **装的是真能力**：`$AIV` 给的是仓库里那一份 aiv——清单是 `repo/aiv/capability.toml` 原文，入口是原生适配器（源码目录则由 `bin/aiv` 转交给 `target/release/aiv`）。`check_production.py` **两种形态都跑**：源码形态与发布形态（按出包脚本的布局摆一份）——宿主看得见的差别只有入口在哪，其余必须一样。
 
 | 阶段 | 核对内容 |
+|---|---|
 | 边界门禁 | 内核层不出现业务名词与具体能力 ID；`src/app` 命中列入偏差台账 D1–D8 |
 | 出包契约 | 清单的入口摘要与目标平台在顶层；打包器与校验器的成员清单一致 |
-|---|---|
 | 向导 | 配置脱敏、取消发送、恢复预览和服务切换 |
 | Studio | 候选切换、跨人物隔离、缺少人格时拒绝打包、拒绝覆盖、逐文件摘要 |
 | 人工形象审核 | 同时查看透明边缘、五官、铭牌方向和小图辨识度，对照定稿图与解压后的主图 |

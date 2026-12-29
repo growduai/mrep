@@ -1,0 +1,155 @@
+name: Workspace checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guards:
+    name: 边界与出包契约
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aip
+          path: repo/aip
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aik
+          path: repo/aik
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiv
+          path: repo/aiv
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aid
+          path: repo/aid
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiu
+          path: repo/aiu
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - name: 边界门禁
+        run: python3 test/check_kernel_boundary.py
+      - name: 出包契约
+        run: python3 test/check_native_packaging.py
+
+  python:
+    name: 工作台脚本
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aik
+          path: repo/aik
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aid
+          path: repo/aid
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiu
+          path: repo/aiu
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aip
+          path: repo/aip
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - run: python -m pip install --upgrade pytest
+      - name: 准备 Rust 工具链
+        run: rustup default stable
+      - name: 编译 aip（工作台脚本走控制台入口）
+        working-directory: repo/aip
+        run: cargo build --release --locked --target-dir ../../artifacts/package-target
+      - name: 工作台脚本自测
+        run: python -m pytest -q test/test_m0_baseline.py test/test_preview.py test/test_console.py test/test_wechat_handoff.py
+
+  regressions:
+    name: 离线回归
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aip
+          path: repo/aip
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiv
+          path: repo/aiv
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade Pillow fonttools numpy
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: 准备 Rust 工具链
+        run: rustup default stable
+      - name: 编译 aip 与 aiv
+        run: |
+          cargo build --release --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target
+          # 源码形态的入口 bin/aiv 转交给仓里的 target/release/aiv，产物必须落在这个位置。
+          cargo build --release --locked --manifest-path repo/aiv/Cargo.toml
+      - name: 造测试音轨
+        run: |
+          ffmpeg -loglevel error -y \
+            -f lavfi -i "sine=frequency=440:duration=6" \
+            -f lavfi -i "color=c=black:s=320x240:d=6" \
+            -shortest -c:v libx264 -c:a aac "$RUNNER_TEMP/clip.mp4"
+      - name: 向导与隔离
+        run: |
+          AIP="$GITHUB_WORKSPACE/artifacts/package-target/release/aip"
+          CLIP="$RUNNER_TEMP/clip.mp4"
+          python3 test/check_provider_wizard.py "$AIP" "$CLIP"
+          python3 test/check_person_workspaces.py "$AIP"
+      - name: 素材、口播与成片
+        run: |
+          AIP="$GITHUB_WORKSPACE/artifacts/package-target/release/aip"
+          CLIP="$RUNNER_TEMP/clip.mp4"
+          python3 test/check_studio.py "$AIP" "$CLIP"
+          python3 test/check_narration.py "$AIP" "$CLIP" "$GITHUB_WORKSPACE/repo/aiv"
+          python3 test/check_production.py "$AIP" "$GITHUB_WORKSPACE/repo/aiv" "$CLIP"

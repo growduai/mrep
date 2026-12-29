@@ -82,7 +82,7 @@ jobs:
       - name: 验令牌
         run: |
           if [ -z "$COMPONENTS_TOKEN" ]; then
-            echo "::error::缺少 NATIVE_COMPONENTS_READ：脚本自测要读私有组件仓（aik、aid）与内容仓（blog）。设置：gh secret set NATIVE_COMPONENTS_READ --repo growduai/mrep"
+            echo "::error::缺少 NATIVE_COMPONENTS_READ：脚本自测要读私有组件仓（aik、aid、aiu）与内容仓（blog）。设置：gh secret set NATIVE_COMPONENTS_READ --repo growduai/mrep"
             exit 1
           fi
       # aip、blog 是公开仓，脚本自测要用 aip 的二进制与 blog 的知识目录。
@@ -106,6 +106,13 @@ jobs:
         with:
           repository: ${{ github.repository_owner }}/aid
           path: repo/aid
+          token: ${{ secrets.NATIVE_COMPONENTS_READ }}
+          persist-credentials: false
+      # 交接用例要跑 aiu 的发布检查（runpy 直接跑两个仓的用例文件）。
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiu
+          path: repo/aiu
           token: ${{ secrets.NATIVE_COMPONENTS_READ }}
           persist-credentials: false
       # ci/preview.py 要读 yaml，脚本自测才有 yaml 可用。

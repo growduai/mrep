@@ -4,11 +4,14 @@
 
 ```bash
 python3 test/check_kernel_boundary.py
+python3 test/check_native_packaging.py
 python3 test/check_provider_wizard.py "$AIP" "$CLIP"
 python3 test/check_studio.py "$AIP" "$CLIP"
 python3 test/check_narration.py "$AIP" "$CLIP" "$AIV"
 python3 test/check_production.py "$AIP" "$AIV" "$CLIP" ["$FONT"]
 ```
+
+`check_native_packaging.py` 不需要二进制：它核出包契约——能力清单的 `sha256` 与 `target_platform` 必须留在顶层（追加到末尾会落进 `[operation_specs.…]` 表，宿主于是不校验入口摘要与目标平台），打包器与校验器共用同一份成员清单（否则 macOS 核心包会被校验器判成「unexpected archive member」）。
 
 **前置条件**：渲染要 PATH 上的 `python3` 装得下 Pillow 与 fontTools（`python3 -m pip install Pillow fontTools`），另需带 libx264 的 FFmpeg（`ffmpeg` 与 `ffprobe`）。
 
@@ -16,6 +19,7 @@ python3 test/check_production.py "$AIP" "$AIV" "$CLIP" ["$FONT"]
 
 | 阶段 | 核对内容 |
 | 边界门禁 | 内核层不出现业务名词与具体能力 ID；`src/app` 命中列入偏差台账 D1–D8 |
+| 出包契约 | 清单的入口摘要与目标平台在顶层；打包器与校验器的成员清单一致 |
 |---|---|
 | 向导 | 配置脱敏、取消发送、恢复预览和服务切换 |
 | Studio | 候选切换、跨人物隔离、缺少人格时拒绝打包、拒绝覆盖、逐文件摘要 |

@@ -5,15 +5,14 @@ import argparse
 import tarfile
 from pathlib import Path
 
-from ci.native_package import ROOT, HOST, WINDOWS, VERSION, digest
+from ci.native_package import ROOT, HOST, WINDOWS, VERSION, digest, package_members
 
 
 def check(path):
     checksum = digest(path)
     if path.with_name(path.name + ".sha256").read_text() != f"{checksum}  {path.name}\n":
         raise ValueError("archive checksum")
-    pins = json.loads((ROOT / "package/native.json").read_text())
-    files = {"bin/aip", "README.md", "studio.md", "portrait.md"}
+    all_pins = json.loads((ROOT / "package/native.json").read_text())
     # Python 组件按目录整体放行（目录条目与源码文件），文件摘要仍逐个写入清单核对。
     prefixes: set[str] = set()
     with tarfile.open(path) as archive:
@@ -25,23 +24,12 @@ def check(path):
         if host not in (*HOST.values(), WINDOWS) or root != f"aip-{edition}-{VERSION}-{host}":
             raise ValueError("platform or filename")
 
-        windows = host == WINDOWS
-        if edition == "core":
-            pins = {"aip": pins["aip"], "aif": pins["aif"]} if windows else {"aip": pins["aip"]}
-            if windows:
-                files = {"bin/aip.exe", "bin/aif.exe", "README.md", "aif.md", "studio.md", "portrait.md"}
-        elif edition == "standard":
-            if windows:
-                pins = {k: pins[k] for k in ("aip", "aif", "aik", "aiv", "aid", "aiu")}
-                files = {"bin/aip.exe", "bin/aif.exe", "README.md", "aif.md", "studio.md", "portrait.md"}
-            else:
-                pins = {k: pins[k] for k in ("aip", "aik", "aiv", "aid", "aiu")}
-            for name in ("aik", "aiv"):
-                files.update({f"extensions/{name}/capability.toml", f"extensions/{name}/bin/{name}{'.exe' if windows else ''}"})
-            files.update("extensions/aiv/bin/" + f for f in ("render.py", "subtitle.otf", "SOURCE.json"))
-            files.update({"extensions/aid/capability.toml", "extensions/aiu/capability.toml"})
+        # 成员与组件清单来自打包器的同一份定义：校验器不再单列一份，免得两边互相否定。
+        files, components = package_members(edition, host)
+        pins = {k: all_pins[k] for k in components}
+        if edition == "standard":
             prefixes = {root + "/extensions/aid/", root + "/extensions/aiu/"}
-        else:
+        elif edition != "core":
             raise ValueError("edition")
         expected = {"version": VERSION, "channel": "alpha", "edition": edition,
                     "host": host, "components": pins, "files": {}}

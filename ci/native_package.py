@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tarfile
@@ -30,6 +31,78 @@ def binary(name):
 
 def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+
+# 能力清单末尾常常接着 [operation_specs.…] 表，直接在文件末尾追加键会让它们落进最后一张表，
+# 顶层反而没有——宿主于是既不校验入口摘要也不校验目标平台。插到第一张表之前。
+DELIMITER = re.compile(r'(?<!\\)"""')
+KEY_LINE = re.compile(r"\s*([A-Za-z0-9_-]+)\s*=")
+
+
+def insert_toplevel(manifest: str, extra: str, drop=("sha256", "target_platform")) -> str:
+    """把键插到第一张表之前，保持顶层键留在顶层。
+
+    顶层区里已有的同名键先去掉：重复键会让 TOML 解析直接失败。
+    """
+    lines = manifest.splitlines()
+    # 标出多行字符串内的行：正文里的 [ 与 key = 不是表头也不是键。
+    in_string = [False] * len(lines)
+    in_multiline = False
+    for index, line in enumerate(lines):
+        if in_multiline:
+            in_string[index] = True
+            if DELIMITER.search(line):
+                in_multiline = False
+            continue
+        if len(DELIMITER.findall(line)) % 2 == 1:
+            in_multiline = True
+            continue
+    table_at = len(lines)
+    for index, line in enumerate(lines):
+        if not in_string[index] and line.lstrip().startswith("["):
+            table_at = index
+            break
+    head = []
+    for index, line in enumerate(lines[:table_at]):
+        if in_string[index]:
+            head.append(line)
+            continue
+        match = KEY_LINE.match(line)
+        if match and match.group(1) in drop:
+            continue
+        head.append(line)
+    tail = lines[table_at:]
+    return "\n".join(head + extra.splitlines() + tail) + "\n"
+
+
+def write_capability_manifest(ext, manifest, entry, host):
+    """写出打包用的能力清单：入口摘要与目标平台留在顶层，宿主才校验得到。"""
+    text = insert_toplevel(manifest, f'sha256 = "{digest(entry)}"\ntarget_platform = "{host}"')
+    (ext / "capability.toml").write_text(text, encoding="utf-8")
+
+
+def package_members(edition, host):
+    """列出某版本与平台应有的文件与组件；打包器与校验器共用这一份清单，避免两边互相否定。"""
+    windows = host == WINDOWS
+    macos = host == "macos-aarch64"
+    suffix = ".exe" if windows else ""
+    files = {"README.md", "studio.md", "portrait.md", f"bin/aip{suffix}"}
+    components = ["aip"]
+    if windows or macos:
+        # AIF 只随核心包与标准包一起分发：Windows 与 macOS。
+        files.update({f"bin/aif{suffix}", "aif.md"})
+        components.append("aif")
+    if macos:
+        files.update({"启动工作台.command", "工作台手册.md"})
+    if edition == "standard":
+        components += ["aik", "aiv", "aid", "aiu"]
+        for component in ("aik", "aiv"):
+            files.update({f"extensions/{component}/capability.toml",
+                          f"extensions/{component}/bin/{component}{suffix}"})
+        files.update({"extensions/aiv/bin/render.py", "extensions/aiv/bin/subtitle.otf",
+                      "extensions/aiv/bin/SOURCE.json"})
+        files.update({"extensions/aid/capability.toml", "extensions/aiu/capability.toml"})
+    return files, components
 
 
 RUST_COMPONENTS = ("aip", "aik", "aiv", "aif")
@@ -141,8 +214,7 @@ def package(edition, refs, host):
                 shutil.copy2(TARGET / "release" / binary(component), entry)
                 manifest = (repo / "capability.toml").read_text(encoding="utf-8").rstrip()
                 manifest = manifest.replace(f'entry = "bin/{component}"', f'entry = "bin/{entry_name}"')
-                (ext / "capability.toml").write_text(
-                    manifest + f'\nsha256 = "{digest(entry)}"\ntarget_platform = "{host}"\n', encoding="utf-8")
+                write_capability_manifest(ext, manifest, entry, host)
             fonts = ROOT / "repo/aiv/video/pipeline/assets/fonts"
             video = root / "extensions/aiv/bin"
             shutil.copyfile(ROOT / "repo/aiv/adapters/render.py", video / "render.py")
@@ -171,8 +243,15 @@ def package(edition, refs, host):
                 manifest = (repo / "capability.toml").read_text(encoding="utf-8").rstrip()
                 manifest = manifest.replace(f"bin/{component}-adapter\n", f"bin/{entry_name}\n")
                 manifest = manifest.replace(f'entry = "bin/{component}-adapter"', f'entry = "bin/{entry_name}"')
-                (ext / "capability.toml").write_text(
-                    manifest + f'\nsha256 = "{digest(entry)}"\ntarget_platform = "{host}"\n', encoding="utf-8")
+                write_capability_manifest(ext, manifest, entry, host)
+        # 打包器与校验器共用 package_members 的清单：出包时先自查，多一个少一个都当场失败。
+        members, _ = package_members(edition, host)
+        produced = {str(p.relative_to(root)).replace(os.sep, "/") for p in root.rglob("*") if p.is_file()}
+        # Python 组件按目录整体放行，成员清单只覆盖具名文件。
+        produced = {f for f in produced if not f.startswith(("extensions/aid/", "extensions/aiu/"))}
+        missing, extra = members - produced, produced - members
+        if missing or extra:
+            raise ValueError(f"package members mismatch: missing={sorted(missing)} extra={sorted(extra)}")
         files = {str(p.relative_to(root)).replace(os.sep, "/"): digest(p)
                  for p in sorted(root.rglob("*")) if p.is_file()}
         meta = dict(version=VERSION, channel="alpha", edition=edition, host=host, components=refs, files=files)

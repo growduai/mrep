@@ -6,7 +6,13 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
-## 本地交付验收（2026-12-29）
+## 能力选择与续跑（2026-12-29）
+
+AIP 9540abf 和 AIF 73f8aa5 已写入打包清单。用 `aip capability pipelines --person Teacher` 查看人物可用流水线。存在多条时，可在制作页选择兼容的口播流水线，或在 `aip production create` 加 `--pipeline aiv:oral-video`。图文与分发操作有多个可用提供者时，请为该人物只加载其中一个。
+
+迁移 0033 在制作记录上保存提供者清单摘要。原提供者不可用或清单发生变化时，先恢复原能力和授权再继续。旧记录按已有阶段、操作和调用证据匹配，首次继续时保存绑定。升级前请备份工作区。上一版标准包的待审核任务已在新版保留原任务 ID，禁用其他扩展不再干扰自动选择。AIP 九组专项测试 42 项、AIF 16 项、macOS 两种包的解压回归通过。
+
+## 上一版本地交付验收（2026-12-29）
 
 macOS arm64 的 v0.2.0-alpha.2 核心包与标准包按 package/native.json 构建，归档校验、解压回归和两次恢复验证通过。AIF c7b9a83 已适配 AIP 7b0570c 的制作流水线，16 项接口等测试、Chrome 成长与版本恢复、20 项工作台脚本测试通过。标准包回归使用离线合成素材。跨平台发布和在线生成仍待验收。
 

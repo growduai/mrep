@@ -182,6 +182,10 @@ jobs:
           cargo build --release --locked --manifest-path repo/aif/Cargo.toml --target-dir artifacts/package-target
           python -m pip install playwright
           python test/check_aif_ui.py "$GITHUB_WORKSPACE/artifacts/package-target/release/aif"
+      - name: 验证能力选择、授权、卸载与旧制作记录恢复
+        run: |
+          cargo test --release --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target \
+            --test operation_registry --test production_recovery --test capability_protocol
       - name: 造测试音轨
         run: |
           ffmpeg -loglevel error -y \

@@ -54,3 +54,16 @@ aip goal --person Alice worker --poll 10
 ```
 
 间隔单位为秒，总轮数为 1 到 365。worker 在前台按人物轮询，Ctrl+C 退出，再次启动可续跑。也可用 tick 单次推进，每个到期目标每次最多新建一个任务。操作期间工作区有写锁，遇到 E_BUSY 等待本次操作结束再试。旧轮次证据保存在 history 中。
+
+## 多人物轮转与诊断
+
+```sh
+aip goal --person Alice worker --also Bob --poll 5 --batch 2
+aip goal --person Alice health
+```
+
+每轮选择一位人物，最多检查 batch 个到期目标，取值 1 到 64，默认 1。人物按名称排序后轮转。同一人物的游标保存在工作区，重启后接续。tick 仍会遍历该人物的全部到期目标。
+
+health 返回上次轮询时间 last_poll（Unix 秒）、轮询次数 polls、状态有变化的目标累计数 advanced 和单目标调度异常数 errors。blocked 或 failed 属于业务状态，需另看 show 和 history。轮询时间不再变化时，检查进程、人物状态和工作区锁。
+
+同一人物的同一插件操作连续三次执行失败或返回可重试错误，且都在最近 60 秒内时，规划器暂时跳过它。窗口过去可再次选用。已阻塞的目标需要 resume。审批未完成或外部执行结果不明时，先核对原任务。

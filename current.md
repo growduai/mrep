@@ -6,9 +6,13 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
+## 内核稳定化候选
+
+当前锁定 AIP 5489684、AIF 02b52b5。新增迁移 0037 和 0038，记录插件入口摘要、工作进程游标与轮询计数。参见[内核验收与恢复](manual/kernel.md)和[多人物调度](manual/goals.md#多人物轮转与诊断)。发行通道保留 alpha。
+
 ## 数字人自主工作
 
-当前锁定 AIP a44eb95、AIF 02b52b5。通过 [aip goal](manual/goals.md) 创建结构化文件目标，记录计划、任务和验收结果，支持失败换路、按人物学习插件偏好、生成两类待审插件和有限周期调度。迁移 0036 增加目标和事件表。入口在 CLI，未新增 Web 控件。
+引入时锁定 AIP a44eb95、AIF 02b52b5。通过 [aip goal](manual/goals.md) 创建结构化文件目标，记录计划、任务和验收结果，支持失败换路、按人物学习插件偏好、生成两类待审插件和有限周期调度。迁移 0036 增加目标和事件表。入口在 CLI，未新增 Web 控件。
 
 ## 平台稳定化验收（历史基线）
 

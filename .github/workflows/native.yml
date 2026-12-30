@@ -106,6 +106,9 @@ jobs:
         run: |
           rustup default stable
           python ci/native_package.py
+          python repo/aip/tests/contract_guard.py
+          python test/check_kernel_boundary.py
+          python test/check_goals.py artifacts/package-target/release/aip
           python -m ci.check_native artifacts/native/aip-{core,standard}-*.tar.gz
           bash test/check_package.sh artifacts/native/aip-core-*.tar.gz
           NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz

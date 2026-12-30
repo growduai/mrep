@@ -9,6 +9,7 @@ with tempfile.TemporaryDirectory() as temp:
         return subprocess.check_output(cmd,text=True,stderr=subprocess.PIPE)
     call("workspace","init","--path",str(root))
     call("person","create","--name","Alice","--bio","example")
+    call("person","create","--name","Bob","--bio","other")
     def goal(*args):
         return json.loads(call("goal","--person","Alice",*args))
     source=root/"source.txt"
@@ -28,22 +29,45 @@ with tempfile.TemporaryDirectory() as temp:
     call("capability","enable",name)
     call("capability","person","Alice","load",name)
     goal("resume",key)
-    worker=subprocess.Popen([str(binary),"--workspace",str(root),"goal","--person","Alice","worker","--poll","1"])
-    try:
-        for _ in range(30):
-            time.sleep(0.35)
+    def start(poll):
+        return subprocess.Popen([str(binary), "--workspace", str(root), "goal",
+                                 "--person", "Alice", "worker", "--also", "Bob",
+                                 "--batch", "1", "--poll", str(poll)])
+
+    def wait_for(status):
+        for _ in range(80):
+            time.sleep(0.25)
             try:
-                item=goal("show",key)
+                item = goal("show", key)
             except subprocess.CalledProcessError as exc:
-                if 'E_BUSY' not in exc.stderr:
+                if "E_BUSY" not in exc.stderr:
                     raise
                 continue
-            if item["status"]=="completed":
-                break
-        assert item["status"]=="completed",item
-        assert json.loads(Path(item["evidence"][0]["path"]).read_text())["words"]==3
-        assert goal("experience")[0]["verified"]==2
-        print("PASS goal CLI")
+            if item["status"] == status:
+                return item
+        raise AssertionError(f"goal did not reach {status}")
+
+    first = start(60)
+    try:
+        wait_for("sleeping")
+    finally:
+        first.kill()
+        first.wait(timeout=8)
+    worker = start(1)
+    try:
+        item = wait_for("completed")
+        time.sleep(1.4)
+        assert json.loads(Path(item["evidence"][0]["path"]).read_text())["words"] == 3
+        duration = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+        until = time.monotonic() + duration
+        while time.monotonic() < until:
+            time.sleep(min(10, max(0, until-time.monotonic())))
+            assert worker.poll() is None, "worker exited"
     finally:
         worker.send_signal(signal.SIGINT)
         worker.wait(timeout=8)
+    assert goal("experience")[0]["verified"] == 2
+    assert goal("health")["errors"] == 0
+    other = json.loads(call("goal", "--person", "Bob", "health"))
+    assert other["polls"] >= 1 and other["advanced"] == 0, other
+    print("PASS worker restart, person rotation, receipts", goal("health"))

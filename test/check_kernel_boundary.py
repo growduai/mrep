@@ -5,11 +5,13 @@
     python3 test/check_kernel_boundary.py [AIP_SRC_DIR]
 
 默认扫描 repo/aip/src。core/ports/services 命中即失败；
-app 命中只报告，作为 docs/011 偏差台账 D1-D6 的待办线索。
+app 只允许已登记的原有命中。
 子仓库未检出时跳过并以 0 退出。
 """
 from __future__ import annotations
 
+import json
+from collections import Counter
 import re
 import sys
 from pathlib import Path
@@ -92,8 +94,13 @@ def main() -> int:
 
     id_hits = scan(root, APP_DIR, CAPABILITY_IDS)
     app_hits = scan(root, APP_DIR, FORBIDDEN)
+    baseline = Counter(json.loads(Path(__file__).with_name("builtin-boundary.json").read_text(encoding="utf-8")))
+    added = Counter(f + " " + line for f, _, line in app_hits) - baseline
+    for line in added:
+        print(f"[fail] 新增宿主业务耦合 {line}")
+    failed += sum(added.values())
     todo = [h for h in app_hits if APP_ALLOWED.get(Path(h[0]).name)]
-    print(f"[info] app/ 命中 {len(app_hits)} 处，其中 {len(todo)} 处属已登记偏差（D1–D8），整改前不阻塞")
+    print(f"[info] app/ 命中 {len(app_hits)} 处，其中 {len(todo)} 处属已登记偏差（D1–D8），新增命中将阻塞")
     for f, n, l in app_hits:
         tag = APP_ALLOWED.get(Path(f).name, "未登记")
         print(f"       {f}:{n}: {l}  [{tag}]")

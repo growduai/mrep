@@ -16,6 +16,8 @@
 
 2026-12-31 收尾：aip 的标签重打到 c9b71ae（补 Windows 单写者锁与制品归属的文档订正）后重跑发布工作流，四个归档被同名覆盖，新包里的 docs/user-guide.md 已带订正后的 Windows 说明，BUILD-INFO 记的 commit 为 c9b71ae；本地重下归档核过 sha256，与发布清单一致。aif 三个 macOS 归档本地逐个 sha256sum -c 全过，BUILD-INFO 记 commit 4a7e776。mrep 的 Windows 核心包摘要 e79d6805…、标准包 cab98c62…，本地重下核对一致。
 
+2026-12-31 收尾其二：验收 Windows 包时发现它的 `.sha256` 校验文件带 CR 行尾——Windows 上 Python 的 `write_text` 会把 `\n` 翻成 `\r\n`。用户在 Linux 上跑 `sha256sum -c` 会因文件名多出 `\r` 而报「文件不存在」，看起来像包坏了，其实包是好的。CI 没抓到，因为校验器用 `read_text()` 读，CRLF 被文本模式归一化掉了。修法：校验文件、归档内 manifest.json、能力清单一律 `write_bytes` 按字节写；校验器改比字节；发布时汇总 SHA256SUMS 前先 `tr -d '\r'`；守卫加一条「校验文件与清单都是 LF，且 `sha256sum -c` 直接可用」。修完重打标签重出包，六个归档的校验文件行尾统一为 LF。
+
 出包只在 GitHub Actions 上做：本地跑 `ci/native_package.py` 只得到带 `-dev` 标记的开发包，`ci/check_native.py` 会以「development package is not a release artifact」拒绝，本地产物不能当发布包。main 的 Workspace checks 里离线回归仍红——aif 的 `skill_requires_latest_pass_and_owner_confirmation` 偶发 409（工作区写锁被并发写占用），本地连跑三次 19 项全过，属 aif 侧的偶发，未修；出包流程不跑 aif 用例，不受影响。
 
 ## 第二轮自主工作增强

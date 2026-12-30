@@ -10,7 +10,9 @@
 
 当前锁定 AIP e0caa69、AIF 5ac58f0。新增人物资料、[自主工作与编程工作区](manual/aif.md)。AIP 常规测试 238 项、AIF 测试 19 项通过。浏览器已验证目标管理和隔离测试。[growdu 首轮验证](test/growdu-run01.md)中的文章复核仍未通过。
 
-2026-12-30：v0.2.0-alpha.2 在三个仓都发布了。**growduai/mrep** 的 Pre-release「AIP v0.2.0-alpha.2」有 Linux x86_64 与 macOS arm64 各一份核心包和标准包，附 SHA256SUMS 与 native-inventory.json（记录六个组件的固定提交）。**growduai/aip** 的 Pre-release 有 linux x86_64、macOS aarch64、x86_64 与 universal2 四个二进制归档。**growduai/aif** 此前没有发布路径（仓里既无工作流也无 Release），补了 release 工作流后发 macOS 三个二进制归档。三处标签都从旧提交重打到已审代码：AIP 原先的标签指向 208b605、AIF 指向 17f28e2，都不是当前锁定的提交。
+2026-12-30：v0.2.0-alpha.2 在三个仓都发布了。**growduai/mrep** 的 Pre-release「AIP v0.2.0-alpha.2」有 Linux x86_64、macOS arm64 与 Windows x86_64 各一份核心包和标准包，附 SHA256SUMS 与 native-inventory.json（记录六个组件的固定提交）。**growduai/aip** 的 Pre-release 有 linux x86_64、macOS aarch64、x86_64 与 universal2 四个二进制归档。**growduai/aif** 此前没有发布路径（仓里既无工作流也无 Release），补了 release 工作流后发 macOS 三个二进制归档。三处标签都从旧提交重打到已审代码：AIP 原先的标签指向 208b605、AIF 指向 17f28e2，都不是当前锁定的提交。
+
+2026-12-30 补 Windows 出包：Native manual packages 的矩阵加了 windows-2022 腿，产出 windows-x86_64 的核心包（aip.exe 与 aif.exe）和标准包（再加 aik、aiv、aid、aiu），在 CI 里做装包与冒烟验收。Windows 腿走 Git Bash 与 UTF-8 模式；目标流回归与出片回归不在 Windows 上跑——目标流生成的候选能力入口是 .py，宿主用 Command::new 启动不了脚本。Windows 是补充腿：跑挂了不拦住 Unix 的发布，发布资产按实际归档数核对，已有 Release 走追加资产而不是重建。期间修了三个只在 Windows 上暴露的问题：控制台 cp1252 打印中文报错、边界门禁按 Windows 路径写法比对基线导致误报新增耦合、aif 发布工作流在 crate 目录外跑 cargo metadata 与 cp 文档。macOS runner 在这个账号上很紧，排队满 15 分钟就被平台取消，发布往往要重派几次才排得上。
 
 出包只在 GitHub Actions 上做：本地跑 `ci/native_package.py` 只得到带 `-dev` 标记的开发包，`ci/check_native.py` 会以「development package is not a release artifact」拒绝，本地产物不能当发布包。main 的 Workspace checks 里离线回归仍红——aif 的 `skill_requires_latest_pass_and_owner_confirmation` 偶发 409（工作区写锁被并发写占用），本地连跑三次 19 项全过，属 aif 侧的偶发，未修；出包流程不跑 aif 用例，不受影响。
 

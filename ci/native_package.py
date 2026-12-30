@@ -114,7 +114,11 @@ PYTHON_COMPONENTS = {
 }
 
 
-DEV = os.environ.get("NATIVE_DEV") == "1"
+# 交付用的包只在 GitHub Actions 上出：本地跑一律打成 dev 包（文件名带 -dev，清单带
+# dev 标记），正式清单校验 ci/check_native.py 会直接拒绝。本地产物只用于自查，
+# 不能当发布包发出去。
+IN_CI = os.environ.get("GITHUB_ACTIONS") == "true"
+DEV = os.environ.get("NATIVE_DEV") == "1" or not IN_CI
 
 
 def build(name, revision):

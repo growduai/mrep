@@ -12,6 +12,10 @@ Windows x86_64 由同一脚本出核心包（aip、aif）与标准包（再加 a
 
 在 main 上公开仓库仅运行验收。私有仓库在两个平台验收成功后下载本次构建的开发包，复核四个归档并生成 native-inventory.json。开发包和清单保留七天。普通构建不创建标签或发布版本。
 
+### 出包只在 CI 上做
+
+交付用的包一律由 GitHub Actions 出（Native manual packages），发布时取该次运行的归档与清单。本地跑 `ci/native_package.py` 只会得到开发包：文件名带 `-dev`，清单带 `dev` 标记，`ci/check_native.py` 会以「development package is not a release artifact」拒绝。本地产物只用于打包前自查（归档成员、摘要、解压回归），不能当发布包交付。
+
 ### 双平台版本清单
 
 将同一版本的四个归档和各自的 .sha256 放在 artifacts/native，在根目录运行以下命令。校验通过后，清单按文件名排序，包含组件提交、平台、包类型及 SHA-256。缺包或重复时命令失败，保留上一份清单。

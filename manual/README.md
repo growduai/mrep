@@ -1,6 +1,6 @@
 # AIP 数字人手册
 
-[技术自媒体的母稿复核](editorial.md)
+使用 [AIF 工作台](aif.md) 操作数字人，或通过 [AIP 命令行](goals.md) 管理工作目标。
 
 [自主工作目标、验收与周期任务](goals.md)
 

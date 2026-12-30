@@ -1,4 +1,4 @@
-"""本地制作入口。所有操作复用子模块的审核记录和进度。"""
+"""历史工作流兼容工具。产品使用 AIF 工作台或 AIP 命令行。"""
 import argparse
 import contextlib
 import json
@@ -206,7 +206,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=workspace.CONFIG / "workspace.toml")
     commands = parser.add_subparsers(dest="action", required=True)
-    desk = commands.add_parser("editorial", help="从数字人和博客母稿生成本地编辑档案")
+    desk = commands.add_parser("editorial")
     desk.add_argument("--postgres", type=Path)
     init = commands.add_parser("init")
     init.add_argument("init", type=Path)

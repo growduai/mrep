@@ -6,9 +6,13 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
+## 第二轮自主工作增强
+
+当前锁定 AIP 329bcab、AIF 94ae0a4。支持[小型 Python 项目修订、确认测试后的修复、条件输入、行动预估、完成触发和待办发现](manual/goals.md)。AIP 工作空间常规测试 237 项和宿主隔离测试 3 项通过。CLI 验收使用开发构建和模拟模型。真实模型能力与新版安装包尚未验证。
+
 ## 自主工作增强
 
-当前锁定 AIP 811b390、AIF 94ae0a4。[工作指令](manual/goals.md)支持 Python 草稿语法修复、交付物依赖、调度恢复及经验反馈。对话与目标测试共 28 项通过。尚未验证真实模型效果。
+当时锁定 AIP 811b390、AIF 94ae0a4。[工作指令](manual/goals.md)支持 Python 草稿语法修复、交付物依赖、调度恢复及经验反馈。对话与目标测试共 28 项通过。尚未验证真实模型效果。
 
 ## 自主认知首版
 

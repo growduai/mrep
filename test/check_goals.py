@@ -75,3 +75,13 @@ with tempfile.TemporaryDirectory() as temp:
     other = json.loads(call("goal", "--person", "Bob", "health"))
     assert other["polls"] >= 1 and other["advanced"] == 0, other
     print("PASS worker restart, person rotation, receipts", goal("health"))
+    follow = goal("create",str(spec),str(source))["id"]
+    assert follow in work("agenda")
+    assert "required_actions" in work(f"estimate {follow}")
+    assert goal("show",follow)["actions"] == 0
+    assert key in work(f"after {follow} {key}")
+    goal("tick")
+    assert goal("show",follow)["status"] == "completed"
+    assert follow in work(f"useful {follow}")
+    assert "quality" in work("lessons")
+    print("PASS agenda, preview, completion trigger and feedback")

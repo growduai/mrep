@@ -8,17 +8,19 @@ Windows x86_64 由同一脚本出核心包（aip、aif）与标准包（再加 a
 
 ### GitHub Actions 手动构建
 
-在 main 分支运行 Native manual packages。工作流使用 package/native.json 的六个提交号，在 Ubuntu 24.04 x86_64 和 macOS 15 ARM64 构建并解压验收。需为 NATIVE_COMPONENTS_READ 配置仅可读取六个组件仓库内容的令牌。令牌仅用于检出，不写入组件 Git 配置。
+在 main 分支运行 Native manual packages。工作流使用 package/native.json 的六个提交号，在 Ubuntu 24.04 x86_64、macOS 15 ARM64 和 Windows 2022 x86_64 构建并解压验收。需为 NATIVE_COMPONENTS_READ 配置仅可读取六个组件仓库内容的令牌。令牌仅用于检出，不写入组件 Git 配置。
 
-在 main 上公开仓库仅运行验收。私有仓库在两个平台验收成功后下载本次构建的开发包，复核四个归档并生成 native-inventory.json。开发包和清单保留七天。普通构建不创建标签或发布版本。
+Windows 腿是补充腿：它跑挂了不拦住发布，只是这次没有 Windows 包——发布资产按实际产出的归档数核对。Windows 腿验的是编译、出包、装包与冒烟（装包后的能力调用与 render.py 出片尚未验收）；目标流回归与出片回归只在 unix 上跑。
+
+在 main 上公开仓库仅运行验收。私有仓库在各平台验收成功后下载本次构建的开发包，复核归档并生成 native-inventory.json。开发包和清单保留七天。普通构建不创建标签或发布版本。
 
 ### 出包只在 CI 上做
 
 交付用的包一律由 GitHub Actions 出（Native manual packages），发布时取该次运行的归档与清单。本地跑 `ci/native_package.py` 只会得到开发包：文件名带 `-dev`，清单带 `dev` 标记，`ci/check_native.py` 会以「development package is not a release artifact」拒绝。本地产物只用于打包前自查（归档成员、摘要、解压回归），不能当发布包交付。
 
-### 双平台版本清单
+### 版本清单
 
-将同一版本的四个归档和各自的 .sha256 放在 artifacts/native，在根目录运行以下命令。校验通过后，清单按文件名排序，包含组件提交、平台、包类型及 SHA-256。缺包或重复时命令失败，保留上一份清单。
+将同一版本的归档（macOS 与 Linux 各核心包、标准包，Windows 可选）和各自的 .sha256 放在 artifacts/native，在根目录运行以下命令。校验通过后，清单按文件名排序，包含组件提交、平台、包类型及 SHA-256。缺包或重复时命令失败，保留上一份清单。
 
 ```bash
 python3 -m ci.check_native --inventory artifacts/native/*.tar.gz > artifacts/native-inventory.tmp &&
@@ -32,4 +34,4 @@ python3 -m ci.check_native --inventory artifacts/native/*.tar.gz > artifacts/nat
 
 ## Alpha 预发布
 
-确认公开范围后，使用已审核的提交创建 v0.2.0-alpha.2 标签。在此标签上手动启动 Native manual packages，勾选 publish_alpha 会公开两个平台的核心包与标准包，标准包含 AIK、AIV、AID、AIU 四个扩展与 render.py。需要配置 NATIVE_COMPONENTS_READ。仅发布核心包时请勿勾选。发布任务验证四包清单及校验文件后创建 GitHub Pre-release，不更新 Latest。说明见[预发布说明](alpha.md)。
+确认公开范围后，使用已审核的提交创建 v0.2.0-alpha.2 标签。在此标签上手动启动 Native manual packages，勾选 publish_alpha 会公开各平台的核心包与标准包，标准包含 AIK、AIV、AID、AIU 四个扩展与 render.py。需要配置 NATIVE_COMPONENTS_READ。仅发布核心包时请勿勾选。发布任务按实际归档数验证清单及校验文件后创建 GitHub Pre-release，不更新 Latest；已有的 Release 走追加资产，不重建。说明见[预发布说明](alpha.md)。

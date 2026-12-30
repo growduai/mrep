@@ -13,12 +13,25 @@ permissions:
 jobs:
   native:
     if: github.ref == 'refs/heads/main' || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha)
+    # Windows 腿是补充腿：它跑挂了只说明这次没有 Windows 包，不拦住 Unix 的发布。
+    # 归档数与清单校验按实际产出的包数走，Windows 包可选。
+    continue-on-error: ${{ matrix.windows }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        include:
+          - os: ubuntu-24.04
+            windows: false
+          - os: macos-15
+            windows: false
+          - os: windows-2022
+            windows: true
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
+    defaults:
+      run:
+        # Windows 腿的默认 shell 是 pwsh，脚本按 bash 写，统一走 Git Bash。
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,17 +96,20 @@ jobs:
           token: ${{ secrets.NATIVE_COMPONENTS_READ }}
           persist-credentials: false
       - name: Check native packaging contract
-        run: python3 test/check_native_packaging.py
+        run: python test/check_native_packaging.py
       - uses: actions/setup-node@v4
-        if: runner.os == 'macOS'
+        # AIF 只随 macOS 与 Windows 的包分发，这两个平台的腿要先备好前端资源。
+        if: runner.os == 'macOS' || runner.os == 'Windows'
         with:
           node-version: '22'
       - name: Build pinned AIF web assets
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' || runner.os == 'Windows'
         run: |
           npm --prefix repo/aif/web ci
           npm --prefix repo/aif/web run build
       - name: Install render dependencies
+        # Windows 腿不出片（render.py 的出片验收只在 unix 上做），不装渲染依赖。
+        if: runner.os != 'Windows'
         run: |
           python -m pip install Pillow fonttools numpy
           if [[ "$RUNNER_OS" == Linux ]]; then
@@ -102,16 +118,20 @@ jobs:
           else
             brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
           fi
+      - uses: dtolnay/rust-toolchain@stable
       - name: Build and verify extracted binaries
         run: |
-          rustup default stable
           python ci/native_package.py
           python repo/aip/tests/contract_guard.py
           python test/check_kernel_boundary.py
-          python test/check_goals.py artifacts/package-target/release/aip
+          # 目标流回归只在 unix 上跑：Windows 上目标流生成的候选能力入口是 .py，
+          # 宿主用 Command::new 启动不了脚本。Windows 腿验的是出包、装包与冒烟。
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            python test/check_goals.py artifacts/package-target/release/aip
+            bash test/check_package.sh artifacts/native/aip-core-*.tar.gz
+            NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz
+          fi
           python -m ci.check_native artifacts/native/aip-{core,standard}-*.tar.gz
-          bash test/check_package.sh artifacts/native/aip-core-*.tar.gz
-          NATIVE_REPORT_DIR=artifacts/native bash test/check_package.sh artifacts/native/aip-standard-*.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha)
         with:
@@ -125,7 +145,9 @@ jobs:
     needs: native
     permissions:
       contents: write
-    if: github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha)
+    # Windows 腿失败时 native 整体仍算成功（continue-on-error）；这里一律跑，
+    # 缺哪个平台的归档由清单校验当场拦下。
+    if: always() && (github.event.repository.private || (github.ref == 'refs/tags/v0.2.0-alpha.2' && inputs.publish_alpha))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -157,10 +179,20 @@ jobs:
           set -euo pipefail
           cd artifacts/verified
           cat */*.tar.gz.sha256 | sort -k2 > SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 4
+          # 归档数跟着平台走：Windows 腿通过就六个，只有 Unix 就是四个。
+          count=$(ls */*.tar.gz | wc -l)
+          test "$count" -ge 4
+          test "$(wc -l < SHA256SUMS)" -eq "$count"
           test "$(jq -r .version ../native-inventory.json)" = "${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --prerelease --latest=false --title "AIP $GITHUB_REF_NAME" \
-            --notes-file ../../package/alpha.md */*.tar.gz */*.tar.gz.sha256 SHA256SUMS ../native-inventory.json
+          # 已有 Release（如补发 Windows 包）就追加资产，不重建 Release。
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber \
+              */*.tar.gz */*.tar.gz.sha256 SHA256SUMS ../native-inventory.json
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --prerelease --latest=false --title "AIP $GITHUB_REF_NAME" \
+              --notes-file ../../package/alpha.md \
+              */*.tar.gz */*.tar.gz.sha256 SHA256SUMS ../native-inventory.json
+          fi
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets,isPrerelease,isDraft \
-            | jq -e '.isPrerelease and (.isDraft | not) and (.assets | length == 10)'
+            | jq -e --argjson want "$((count * 2 + 2))" '.isPrerelease and (.isDraft | not) and (.assets | length == $want)'

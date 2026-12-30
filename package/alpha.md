@@ -11,7 +11,7 @@
 
 Apple Silicon 选择 macos-aarch64，Linux x86_64 选择 linux-x86_64。只制作数字人可选 core，文档和视频任务选 standard。下载归档和同名 .sha256，在同一目录校验。以下示例适用于 Apple Silicon。
 
-Windows x86_64 有 core 和 standard 两个包，都包含 aip.exe 和 AIF 本机 Web 界面 aif.exe；standard 另带 aik、aiv、aid、aiu 四个扩展（aiu 与 aid 需要 Python 3.12）。在 AIF「能力管理」里把 extensions 下的目录压缩成 ZIP 上传即可安装。解压后运行 bin\aif.exe 打开工作台，在「制作」页按声音、形象、品牌名、标识、片头、片尾的顺序预览并确认候选，六项有效后保存人物提交。aik、aiv 在 Windows 上已通过编译与自带测试；装包后的能力调用与 render.py 出片尚未验收。
+Windows x86_64 有 core 和 standard 两个包，都包含 aip.exe 和 AIF 本机 Web 界面 aif.exe；standard 另带 aik、aiv、aid、aiu 四个扩展（aiu 与 aid 需要 Python 3.12）。在 AIF「能力管理」里把 extensions 下的目录压缩成 ZIP 上传即可安装。解压后运行 bin\aif.exe 打开工作台，在「制作」页按声音、形象、品牌名、标识、片头、片尾的顺序预览并确认候选，六项有效后保存人物提交。aik、aiv 在 Windows 上已通过编译与自带测试；装包后的能力调用与 render.py 出片尚未验收。Windows 包由 CI 的 Windows 腿构建，该腿失败时本次预发布只有 Unix 的四个归档。
 
 ```bash
 shasum -a 256 -c aip-standard-0.2.0-alpha.2-macos-aarch64.tar.gz.sha256

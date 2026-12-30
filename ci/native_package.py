@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "artifacts/package-target"
 OUT = ROOT / "artifacts/native"
 HOST = {("Darwin", "arm64"): "macos-aarch64", ("Linux", "x86_64"): "linux-x86_64"}
-# Windows 目前只提供核心包：aip 与 aif。aik、aiv 尚未在 Windows 验收。
+# Windows 提供核心包（aip 与 aif）与标准包（再加 aik、aiv、aid、aiu）。
+# Windows 上能力入口若是脚本（.py）无法直接启动，目标流的自动生成能力尚未适配。
 WINDOWS = "windows-x86_64"
 VERSION = "0.2.0-alpha.2"
 

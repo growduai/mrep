@@ -206,7 +206,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=workspace.CONFIG / "workspace.toml")
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("editorial", help="从数字人和博客母稿生成本地编辑档案")
+    desk = commands.add_parser("editorial", help="从数字人和博客母稿生成本地编辑档案")
+    desk.add_argument("--postgres", type=Path)
     init = commands.add_parser("init")
     init.add_argument("init", type=Path)
     for name in ("user", "collection", "series"):

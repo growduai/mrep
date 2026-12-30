@@ -45,7 +45,7 @@ def profile(cfg, root):
     articles = [info for info, _ in inventory(root)]
     if not articles:
         raise ValueError("未发现母稿")
-    return dict(person=cfg["person"]["id"], creator=cfg["creator"], articles=articles,
+    return dict(schema=2, person=cfg["person"]["id"], creator=cfg["creator"], articles=articles,
                 tracks=dict(Counter(a["track"] for a in articles)),
                 with_code=sum(a["code_blocks"] > 0 for a in articles),
                 with_diagrams=sum(a["diagram"] for a in articles))
@@ -58,6 +58,8 @@ def dispatch(cfg, args):
     out.mkdir(parents=True, exist_ok=True)
     with workflow.exclusive(out):
         data = profile(cfg, root)
+        if args.postgres:
+            data["queue"] = discover(root, data["articles"], args.postgres)
         key = digest(encode(data))
         dest = out / key
         if not dest.exists():
@@ -66,4 +68,60 @@ def dispatch(cfg, args):
                 (folder / "profile.json").write_text(encode(data))
                 folder.rename(dest)
         return dict(person=data["person"], articles=len(data["articles"]),
-                    tracks=len(data["tracks"]), directory=dest)
+                    tracks=len(data["tracks"]), topics=len(data.get("queue", [])), directory=dest)
+
+
+def git(repo, *args):
+    proc = subprocess.run(["git", "--no-lazy-fetch", "-C", str(repo), *args],
+                          capture_output=True, timeout=15)
+    return proc.stdout.decode(errors="replace") if not proc.returncode else None
+
+
+def discover(root, articles, repo):
+    head = (git(repo, "rev-parse", "HEAD") or "").strip()
+    if not head or "PostgreSQL" not in (git(repo, "show", head + ":configure.ac") or ""):
+        raise ValueError("请指定本地 PostgreSQL Git 仓库")
+
+    @lru_cache(maxsize=128)
+    def lines(rev, path):
+        source = git(repo, "show", f"{rev}:{path}")
+        return source.splitlines() if source is not None else None
+
+    tasks = []
+    for article in articles:
+        if article["track"] != "postgresql":
+            continue
+        text = (root / article["path"]).read_text()
+        if digest(text) != article["sha256"]:
+            raise ValueError("母稿已变化，请重新扫描")
+        commits = set(COMMIT.findall(text))
+        if len(commits) != 1:
+            continue
+        rev = next(iter(commits))
+        if rev == head:
+            continue
+        evidence = []
+        for ref in sorted(set(CITE.findall(text))):
+            path, number = ref.split(":")
+            i = int(number) - 1
+            old, new = lines(rev, path), lines(head, path)
+            if old is None or new is None or i >= len(old):
+                evidence.append(dict(ref=ref, status="unresolved"))
+                continue
+            if i < len(new) and old[i] == new[i]:
+                continue
+            anchor = old[max(0, i-1):i+2]
+            if i == 0 or len(anchor) < 3 or not old[i].strip():
+                evidence.append(dict(ref=ref, status="review"))
+                continue
+            hits = [n for n, line in enumerate(new)
+                    if n > 0 and line == old[i] and new[n-1:n+2] == anchor]
+            if len(hits) == 1 and sum(old[n-1:n+2] == anchor for n in range(1,len(old))
+                                      if old[n] == old[i]) == 1:
+                evidence.append(dict(ref=ref, status="moved", line=hits[0]+1, snippet=old[i]))
+            else:
+                evidence.append(dict(ref=ref, status="review", snippet=old[i]))
+        if evidence:
+            tasks.append(dict(article=article, revision=rev, head=head, evidence=evidence,
+                              moves=sum(e["status"] == "moved" for e in evidence)))
+    return sorted(tasks, key=lambda t: (-t["moves"], -len(t["evidence"]), t["article"]["path"]))

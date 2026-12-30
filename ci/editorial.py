@@ -45,7 +45,7 @@ def profile(cfg, root):
     articles = [info for info, _ in inventory(root)]
     if not articles:
         raise ValueError("未发现母稿")
-    return dict(schema=2, person=cfg["person"]["id"], creator=cfg["creator"], articles=articles,
+    return dict(schema=3, person=cfg["person"]["id"], creator=cfg["creator"], articles=articles,
                 tracks=dict(Counter(a["track"] for a in articles)),
                 with_code=sum(a["code_blocks"] > 0 for a in articles),
                 with_diagrams=sum(a["diagram"] for a in articles))
@@ -59,13 +59,20 @@ def dispatch(cfg, args):
     with workflow.exclusive(out):
         data = profile(cfg, root)
         if args.postgres:
-            data["queue"] = discover(root, data["articles"], args.postgres)
+            data["head"], data["queue"] = discover(root, data["articles"], args.postgres)
         key = digest(encode(data))
         dest = out / key
-        if not dest.exists():
+        files = {"profile.json": encode(data)}
+        if args.postgres:
+            files["review.md"] = review(data)
+        if dest.exists():
+            if any((dest / name).read_text() != text for name, text in files.items()):
+                raise ValueError("已保存的档案与当前核查结果不一致")
+        else:
             with tempfile.TemporaryDirectory(dir=out) as tmp:
                 folder = Path(tmp)
-                (folder / "profile.json").write_text(encode(data))
+                for name, text in files.items():
+                    (folder / name).write_text(text)
                 folder.rename(dest)
         return dict(person=data["person"], articles=len(data["articles"]),
                     tracks=len(data["tracks"]), topics=len(data.get("queue", [])), directory=dest)
@@ -124,4 +131,31 @@ def discover(root, articles, repo):
         if evidence:
             tasks.append(dict(article=article, revision=rev, head=head, evidence=evidence,
                               moves=sum(e["status"] == "moved" for e in evidence)))
-    return sorted(tasks, key=lambda t: (-t["moves"], -len(t["evidence"]), t["article"]["path"]))
+    return head, sorted(tasks, key=lambda t: (-t["moves"], -len(t["evidence"]), t["article"]["path"]))
+
+
+def review(data):
+    tasks = data["queue"]
+    counts = Counter(e["status"] for t in tasks for e in t["evidence"])
+    rows = [f"# {data['person']} 的 PostgreSQL 母稿复核计划", "",
+            f"本地对照提交 `{data['head']}`。共 {len(tasks)} 篇候选，"
+            f"{counts['moved']} 处可定位，{counts['review']} 处需核对上下文，"
+            f"{counts['unresolved']} 处缺少可用源码或行号。", "",
+            "保留按原版本写作的引用。若要升级文章，先确认版本范围，再检查调用路径、"
+            "示例与实验结果。下表只比较源码位置，未验证技术结论。", ""]
+    for n, task in enumerate(tasks, 1):
+        article = task["article"]
+        rows.extend([f"## {n}. {article['title']}", "",
+                     f"母稿 `{article['path']}`，检出的提交 `{task['revision']}`。", "",
+                     "| 原引用 | 本地对照 |", "|---|---|"])
+        for entry in task["evidence"]:
+            if entry["status"] == "moved":
+                decision = f"候选第 {entry['line']} 行"
+            elif entry["status"] == "review":
+                decision = "需核对上下文"
+            else:
+                decision = "检查版本、路径与行号"
+            rows.append(f"| `{entry['ref']}` | {decision} |")
+        rows.extend(["", "- [ ] 确认保留原版或升级版本",
+                     "- [ ] 复核关联结论，记录验证依据后再交编辑审核", ""])
+    return "\n".join(rows)

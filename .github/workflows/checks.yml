@@ -194,6 +194,11 @@ jobs:
             --test operation_registry --test production_recovery --test capability_protocol
       - name: Python 和 Node 第三方能力生命周期
         run: python repo/aip/tests/kit_acceptance.py artifacts/package-target/release/aip
+      - name: 契约、升级恢复、多人物并发与签名目录
+        run: |
+          python repo/aip/tests/contract_guard.py
+          python repo/aip/tests/registry_acceptance.py artifacts/package-target/release/aip
+          AIP_STRESS_ROUNDS=8 cargo test --locked --release --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target --test platform_stability --test stable_contract
       - name: 造测试音轨
         run: |
           ffmpeg -loglevel error -y \

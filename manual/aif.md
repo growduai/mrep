@@ -72,7 +72,9 @@
 
 文件保存在工作区的 `people/<人物 ID>/code/<项目名>/`。不同人物可以有同名项目。编程是基本能力，始终加载。使用远程模型时，读取到的代码可随对话发给模型，请勿放入密钥。
 
-工具支持 256 KiB 以内的 UTF-8 文本。修改会直接写入项目，建议自行保留版本历史。语法检查需要本机安装 python3，仅检查 .py 文件能否编译，不执行程序和测试。
+工具支持 256 KiB 以内的 UTF-8 文本。修改会直接写入项目，建议自行保留版本历史。语法检查需要本机安装 python3，对话中仅检查 .py 文件能否编译。可要求先用 code.diff 预览差异，再确认是否写入。
+
+在 CLI 执行 `aip code --person Teacher demo`，核对文件清单与 snapshot。执行 `aip code --person Teacher demo --confirm <snapshot>` 在隔离副本运行 Python unittest。只复制 .py 文件，最多 8 MiB，不安装依赖。无测试或测试失败时查看 tests.ok 与 diagnostic。修改后须重新核对摘要。Git 项目显示已跟踪文件的状态，不自动提交。
 
 ## 管理身份与恢复人格
 

@@ -233,3 +233,37 @@ lesson = ">=0.2.0, <0.3.0"
 版本要求按 Rust semver 的 VersionReq 解析。精确匹配用等号，预发布版本需显式指定。内置能力使用 AIP 版本。自依赖与错误格式在读取清单时拒绝。可以先安装依赖尚未齐备的扩展，人物加载和任务执行时检查全部间接依赖、版本、启用状态、授权和人物绑定。循环依赖会阻止使用。
 
 在人物的「能力」页查看问题，从最底层依赖开始处理。撤销依赖后，上层能力保留加载记录，显示不可用，可手动卸下。恢复依赖后重新检查。工作区试运行仅核对工作区条件，不代表每个人物都可执行。依赖声明不触发自动安装、授权、加载或进程调用。
+
+## 平台接口与限制
+
+### 组合文件任务
+
+在已授权的工作区运行 `aip capability flow --person Teacher flow.json source.md`。先按依赖顺序写入 JSON 数组，节点最多 64 个，每批并行上限 4。以下示例需要已加载提供 sample.count 的示例插件。
+
+```json
+[
+  {"id":"left","operation":"sample.count","providers":["preferred","fixture-python"]},
+  {"id":"right","operation":"sample.count","providers":["fixture-node"]},
+  {"id":"summary","operation":"sample.count","providers":["fixture-python"],"after":["left"],"when":"document"}
+]
+```
+
+providers 按顺序选择第一个可用提供者。未提供时要求唯一匹配。根节点把源文件视为 document。下游按 after 顺序接收各上游首个已完成产物，并校验摘要。when 匹配任一输入类型，否则跳过。上游失败、待审或跳过会阻止依赖节点运行。各节点有独立任务记录。当前没有跨审核点的整图自动续跑，仅支持无需账号和外部提交的本地文件操作。
+
+### 进程隔离
+
+只安装可信扩展。兼容模式限制继承环境、输出和超时，未对文件和网络做强制隔离。设置环境变量 `AIP_STRICT_ISOLATION=1` 可请求严格模式，取消设置恢复默认。macOS 使用 sandbox-exec，Linux 需要 /usr/bin/bwrap 和可用的用户命名空间。严格模式禁止网络，不适用于在线发布。Windows 严格模式拒绝启动。Unix 使用进程组清理和 CPU、单文件大小限制，Linux 另有地址空间限制。协议响应上限为 4 MiB。外部提交走带回执的任务入口。
+
+### 签名目录与回滚
+
+源码工具 `repo/aip/tools/registry.py` 需要 Python 3.11 以上和 OpenSSL。目录可以是本地路径或 HTTPS 地址。index.json 是包含 id、version、file、sha256 的数组，每个 ID 只保留一个候选。file 指向同目录的 ZIP，根部放 capability.toml。index.sig 为 index.json 原始字节的 SHA-256 签名，公钥从可信渠道单独获取。格式示例见 `repo/aip/tests/registry_acceptance.py`。
+
+```sh
+python3 repo/aip/tools/registry.py ./registry public.pem search count
+python3 repo/aip/tools/registry.py ./registry public.pem install fixture --workspace ./workspace
+python3 repo/aip/tools/registry.py ./registry public.pem upgrade fixture --workspace ./workspace
+aip --workspace ./workspace capability rollback fixture
+aip --workspace ./workspace capability rollback fixture --apply
+```
+
+只回滚最近一次兼容升级，保留原目录。回滚校验原清单及入口文件，依赖和权限契约仍需匹配。原目录中的其他资源需由发布方和管理员维护。签名目录工具独立于直接目录安装，直接安装不验证发布者签名。

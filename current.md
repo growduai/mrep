@@ -6,6 +6,10 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
+## 平台稳定化验收
+
+本地固定 AIP 8679644、AIF 02b52b5。AIP 常规测试 198 项，另有 macOS 宿主严格隔离 2 项，AIF 测试 16 项通过。32 人物与 16 扩展并发验证 8 轮。旧库 28、32、33、34 版已验证迁移中断回滚和重试。macOS arm64 核心包和标准包已通过解压回归。详见[平台接口与限制](design/capabilities.md#平台接口与限制)及[编程手册](manual/aif.md#让数字人写代码)。跨平台复验、长时间运行与线上目录仍待验证。
+
 ## 能力框架五阶段验收
 
 本次打包锁定 AIP 967daaa 和 AIF 73f8aa5。外部操作确认与去重、图文文件任务、内置制作能力边界、兼容升级和第三方脚手架均已提交。见[接入与升级验收](design/capabilities.md#第三方接入与升级验收)。迁移 0034 为新调用增加工作区去重键。旧回执不追溯补键。

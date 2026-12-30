@@ -94,7 +94,7 @@ AIF 的「制作」页已接入素材工作室，按 CLI 向导同一套操作�
 - aiv、aid、aiu、aik 清单已补 `operation_specs`；宿主已不再按旧登记兜底——没声明 `operation_specs` 的清单，其操作不进市场、不进自动编排，v0.3.0 前需给历史安装补声明。
 - 四个扩展的清单都已声明 `pipelines`，宿主已按它驱动流程（阶段顺序、上下文需求、审核门都从清单来）；下一步是让更多扩展声明 `context` 与 `from`，并把「还缺什么」在 CLI 与页面上一致地展示。
 - 按[开发计划](docs/010-v0.2.0开发计划.md)验收声音、图片和品牌视频工具的在线生成与跨平台构建，验证同一人物从新建到品牌成片的完整过程。
-- v0.2.0-alpha.2 的 Windows x86_64 核心包（aip、aif）已在本机构建并通过解压验收。macOS arm64 与 Linux x86_64 的核心包与标准包需在 v0.2.0-alpha.2 标签上运行 Native manual packages 并勾选 publish_alpha，由 Actions 创建 GitHub Pre-release。见[预发布说明](package/alpha.md)。
+- v0.2.0-alpha.2 的原生包已由 CI 出完并发布：Linux x86_64、macOS arm64 与 Windows x86_64 各一份核心包和标准包，见[预发布说明](package/alpha.md)。Windows 腿的遗留限制是目标流候选能力入口为 .py 脚本、宿主在 Windows 上启动不了脚本，故目标流回归与出片回归不在 Windows 上跑。
 - L01-03 已导入约 1.25 倍语速的本地降速录音，十句字幕对齐。有声分镜不含人物和品牌，不能登记为正式交付。保留原任务与审核来源。
 - 独立验证中文字体、扩展授权和失败恢复。分发需要单独授权。
 - 第 3、4 项已做：门禁进 CI（Workspace checks 跑边界、出包契约、能力清单声明、工作台脚本与五条离线回归），aif、aiu、aiv、aid 各补最小 workflow（Rust 门禁 / pytest）；文档口径对齐代码（AIU 的 submit/status 状态、标准包组成、Windows 验收范围、检出状态、边界例外）。剩下的：aif 的 workflow 还在 `feat/lan-access` 分支上（合进 main 才触发）；工作台 checks.yml 已加入 AIF 跨仓测试及 Playwright 浏览器验收，待远端运行。

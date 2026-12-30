@@ -17,7 +17,10 @@ with tempfile.TemporaryDirectory() as temp:
     spec=root/"spec.json"
     spec.write_text(json.dumps({"objective":"word count","targets":[{"kind":"document","operation":"text.word_count","json_keys":["words"]}]}))
     key=goal("create",str(spec),str(source))["id"]
-    goal("schedule",key,"--every","1","--runs","2")
+    def work(message):
+        return call("chat", "Alice", "--model", "mock", "--message", "/work " + message)
+    assert key in work("inbox")
+    assert key in work(f"schedule {key} 1 2")
     goal("tick")
     item=goal("show",key)
     assert item["status"]=="blocked" and item["candidates"], item
@@ -28,7 +31,7 @@ with tempfile.TemporaryDirectory() as temp:
         call("capability","grant",name,perm)
     call("capability","enable",name)
     call("capability","person","Alice","load",name)
-    goal("resume",key)
+    # Scheduling is explicit authorization to continue after installation.
     def start(poll):
         return subprocess.Popen([str(binary), "--workspace", str(root), "goal",
                                  "--person", "Alice", "worker", "--also", "Bob",
@@ -66,6 +69,7 @@ with tempfile.TemporaryDirectory() as temp:
     finally:
         worker.send_signal(signal.SIGINT)
         worker.wait(timeout=8)
+    assert key in work("lessons")
     assert goal("experience")[0]["verified"] == 2
     assert goal("health")["errors"] == 0
     other = json.loads(call("goal", "--person", "Bob", "health"))

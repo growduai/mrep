@@ -191,7 +191,7 @@ jobs:
       - name: 验证能力选择、授权、卸载与旧制作记录恢复
         run: |
           cargo test --release --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target \
-            --test operation_registry --test production_recovery --test capability_protocol --test goals --test task_recovery --test backup_restore --test approval_flow
+            --test operation_registry --test production_recovery --test capability_protocol --test chat --test goals --test task_recovery --test backup_restore --test approval_flow
       - name: 验证目标生成候选、授权恢复和两轮调度
         run: python test/check_goals.py artifacts/package-target/release/aip
       - name: Python 和 Node 第三方能力生命周期

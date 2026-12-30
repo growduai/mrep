@@ -6,9 +6,13 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
+## 自主认知首版
+
+当前锁定 AIP 0752f43、AIF 94ae0a4。支持[从对话建立工作目标](manual/goals.md#在对话中安排工作)、确认执行、统计复核、复盘、经验参考和周期调度。AIP 工作空间 226 项与 AIF 16 项通过。规划契约使用模拟模型验证，未评估真实模型的规划质量。
+
 ## 第二轮架构治理
 
-当前锁定 AIP c578feb、AIF 94ae0a4。入口包与八个内部包通过 Cargo 工作空间管理。常规测试通过 220 项，另在 macOS 宿主验证 2 项严格隔离测试，AIF 16 项通过。见[依赖约定](repo/aip/docs/kernel-v1.md)与[恢复手册](manual/kernel.md)。
+当时锁定 AIP c578feb、AIF 94ae0a4。入口包与八个内部包通过 Cargo 工作空间管理。常规测试通过 220 项，另在 macOS 宿主验证 2 项严格隔离测试，AIF 16 项通过。见[依赖约定](repo/aip/docs/kernel-v1.md)与[恢复手册](manual/kernel.md)。
 
 ## 第一轮架构治理
 

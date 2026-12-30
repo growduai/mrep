@@ -206,6 +206,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=workspace.CONFIG / "workspace.toml")
     commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("editorial", help="从数字人和博客母稿生成本地编辑档案")
     init = commands.add_parser("init")
     init.add_argument("init", type=Path)
     for name in ("user", "collection", "series"):
@@ -228,7 +229,10 @@ def main():
     if extra:
         parser.error(str(extra))
     try:
-        if a.action == "init":
+        if a.action == "editorial":
+            from . import editorial
+            result = editorial.dispatch(workspace.settings(a.config), a)
+        elif a.action == "init":
             result = initialize(a)
         else:
             cfg = workspace.settings(a.config)

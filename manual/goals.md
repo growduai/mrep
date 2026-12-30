@@ -1,0 +1,56 @@
+# 数字人自主工作
+
+在已初始化的工作区里，用已有数字人 Alice 处理一个本地文件。命令行使用 `aip goal --person Alice`。目标由 JSON 定义，规划器读取交付条件和插件清单，标题不会自动转成业务规则。
+
+## 跑通一次统计
+
+将以下内容保存为 goal.json，另建 input.txt，写入 `one two three`。
+
+```json
+{
+  "objective": "统计以空白分隔的词数",
+  "targets": [{"kind":"document","operation":"text.word_count","json_keys":["words"]}],
+  "max_actions": 4,
+  "max_retries": 1
+}
+```
+
+```sh
+aip goal --person Alice create goal.json input.txt
+# 将上一步输出的 id 填到这里
+ID='目标编号'
+aip goal --person Alice run "$ID"
+```
+
+看返回的 status。completed 表示验收通过，打开 evidence 中 deliverable 为 true 的文件，本例应看到 words 等于 3。blocked 时检查 reason 与 candidates。waiting 时先处理 task_id 对应的任务审批，再运行同一目标。
+
+缺少 text.word_count 或 text.frequency 时，run 可以用 Python 模板生成目录并运行固定样例。前者按空白计数，后者按空白切分并忽略大小写，均不做中文分词。检查候选的 path、清单、入口代码和文件摘要，确认可信后执行以下命令。安装后保留该目录。已有同名插件时先检查授权和版本。
+
+```sh
+aip capability install '替换为候选目录的实际路径'
+aip capability grant local-word-count input.read
+aip capability grant local-word-count output.write
+aip capability enable local-word-count
+aip capability person Alice load local-word-count
+aip goal --person Alice resume "$ID"
+aip goal --person Alice run "$ID"
+```
+
+## 规划与验收
+
+- 单个输入不超过 8 MiB，初始类型为 document。支持 1 到 16 个交付目标。限制为已加载、已授权的本地文件操作，排除账号操作和外部发布。请仅安装可信插件。
+- 用 plan、step、verify 加目标编号逐步操作。plan 按类型找最短路径。providers 为可选的有序插件白名单。相同优先级参考同一人物、同一插件清单和操作的验收记录。experience 显示通过与拒绝次数。
+- 通过回执核对产物类型、非空和摘要。可选 min_bytes、contains 字符串数组、json_keys 顶层非空值字段数组和 options 对象。字段存在不保证业务结果正确。
+- 每轮 max_actions 默认为 16，最多 100。max_retries 默认为 0，最多 10。发生明确失败时可排除失败的插件和操作，保留通过验收的步骤。没有其他路径时会阻塞。可选 deadline 为 Unix 秒，限制新行动开始时间。
+- list 查看全部目标。show 和 history 加编号查看状态与历史。pause、resume、cancel 控制后续推进。取消不会撤销已执行的操作。输入摘要变化后需重新创建目标。
+
+## 周期工作
+
+给尚未执行的新目标设置轮次。第一轮立即到期，后续各轮从上一轮验收完成时计算间隔，输入摘要与截止时间沿用原值。
+
+```sh
+aip goal --person Alice schedule "$ID" --every 3600 --runs 3
+aip goal --person Alice worker --poll 10
+```
+
+间隔单位为秒，总轮数为 1 到 365。worker 在前台按人物轮询，Ctrl+C 退出，再次启动可续跑。也可用 tick 单次推进，每个到期目标每次最多新建一个任务。操作期间工作区有写锁，遇到 E_BUSY 等待本次操作结束再试。旧轮次证据保存在 history 中。

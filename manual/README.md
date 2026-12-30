@@ -1,5 +1,7 @@
 # AIP 数字人手册
 
+[自主工作目标、验收与周期任务](goals.md)
+
 [用 AIF 从第一次对话到公众号草稿](aif.md)
 
 [Apple Silicon 独立安装版](../repo/aip/docs/standalone.md)随包提供 Python 与音视频依赖，解压后运行 install.command。

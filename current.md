@@ -6,7 +6,11 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
-## 平台稳定化验收
+## 数字人自主工作
+
+当前锁定 AIP a44eb95、AIF 02b52b5。通过 [aip goal](manual/goals.md) 创建结构化文件目标，记录计划、任务和验收结果，支持失败换路、按人物学习插件偏好、生成两类待审插件和有限周期调度。迁移 0036 增加目标和事件表。入口在 CLI，未新增 Web 控件。
+
+## 平台稳定化验收（历史基线）
 
 本地固定 AIP 8679644、AIF 02b52b5。AIP 常规测试 198 项，另有 macOS 宿主严格隔离 2 项，AIF 测试 16 项通过。32 人物与 16 扩展并发验证 8 轮。旧库 28、32、33、34 版已验证迁移中断回滚和重试。macOS arm64 核心包和标准包已通过解压回归。详见[平台接口与限制](design/capabilities.md#平台接口与限制)及[编程手册](manual/aif.md#让数字人写代码)。跨平台复验、长时间运行与线上目录仍待验证。
 

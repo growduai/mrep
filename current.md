@@ -6,9 +6,13 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
-## 架构治理
+## 第二轮架构治理
 
-当前锁定 AIP 26ec1cd、AIF 4a1d338。时间线领域算法和模型媒体端口拆为独立 Rust 包。任务与目标绑定共用数据库事务，恢复切换支持日志续做。工作流、能力生成器通过接口装配。目标调度按人物互斥，维护操作继续使用独占锁。详见[架构边界](docs/011-架构三原则与内核边界.md)与[恢复操作](manual/kernel.md)。
+当前锁定 AIP c578feb、AIF 94ae0a4。入口包与八个内部包通过 Cargo 工作空间管理。常规测试通过 220 项，另在 macOS 宿主验证 2 项严格隔离测试，AIF 16 项通过。见[依赖约定](repo/aip/docs/kernel-v1.md)与[恢复手册](manual/kernel.md)。
+
+## 第一轮架构治理
+
+当时锁定 AIP 26ec1cd、AIF 4a1d338。时间线领域算法和模型媒体端口拆为独立 Rust 包。任务与目标绑定共用数据库事务，恢复切换支持日志续做。工作流、能力生成器通过接口装配。目标调度按人物互斥，维护操作继续使用独占锁。详见[架构边界](docs/011-架构三原则与内核边界.md)与[恢复操作](manual/kernel.md)。
 
 ## 内核稳定化候选
 

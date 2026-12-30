@@ -68,7 +68,9 @@ def scan(root: Path, rel: str, patterns: list[str]) -> list[tuple[str, int, str]
                 continue
             for pat in patterns:
                 if re.search(pat, line):
-                    hits.append((str(path.relative_to(root)), lineno, line.strip()[:110]))
+                    # 路径一律用 POSIX 写法：基线里记的是 app/xxx.rs，
+                    # Windows 上直接 str() 会写成 app\xxx.rs，比对时全被当成新增命中。
+                    hits.append((path.relative_to(root).as_posix(), lineno, line.strip()[:110]))
                     break
     return hits
 

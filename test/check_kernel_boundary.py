@@ -82,7 +82,9 @@ def main() -> int:
 
     failed = 0
     print(f"[boundary] 扫描 {root}")
-    for d in KERNEL_DIRS:
+    for d in (*KERNEL_DIRS, "../crates/domain/src", "../crates/ports/src"):
+        if d.startswith("..") and not (root/d).exists():
+            continue
         hits = scan(root, d, FORBIDDEN)
         if hits:
             failed += len(hits)

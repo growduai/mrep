@@ -6,7 +6,7 @@
 
 1. 停止工作进程，保留原程序，备份工作区和独立安装的插件目录，保护备份内的配置与凭据。
 2. 在独立副本上打开工作区。迁移 0037 新增插件入口摘要，0038 新增调度游标和运行计数。已安装的旧插件在明确升级时才绑定入口。新装和升级会核对入口，不能据此判断安装来源是否可信。
-3. 检查人物、插件授权、历史任务和调度轮次。恢复时先在预览库迁移并检查 SQLite、外键及目标记录，再切换文件。切换涉及多次重命名，期间不要中断。若切换中途失败，停止写入，保留 backups/pre-restore-* 与预览目录，使用原程序在新目录恢复升级前的完整备份。不要用旧程序直接打开已经升级的数据库。
+3. 检查人物、插件授权、历史任务和调度轮次。恢复时先在预览库迁移并检查 SQLite、外键及目标记录，再切换文件。切换前写入 .restore-pending，期间不要中断。若切换中途失败，停止其他进程，保留预览目录、日志与 backups/pre-restore-*。先使用同一版本重新打开工作区，程序按日志继续切换。若无法续做，使用原程序在新目录恢复升级前的完整备份。不要用旧程序直接打开已经升级的数据库。
 4. 同一工作区同一任务并发运行会返回 E_BUSY。等待原执行结束后核对状态。若结果未知，先核对回执和外部实际状态，再决定确认或重置。插件升级核对制作记录更新数量，不一致时事务回滚。
 5. 按[调度说明](goals.md)重启工作进程，比较 health 计数。当前工作进程在前台运行，异常退出需重启或由系统服务管理器接管。
 
@@ -15,7 +15,7 @@
 ```sh
 python3 repo/aip/tests/contract_guard.py
 python3 test/check_kernel_boundary.py
-AIP_STRESS_ROUNDS=8 cargo test --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target
+AIP_STRESS_ROUNDS=8 cargo test --workspace --locked --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target
 cargo test --locked --manifest-path repo/aif/Cargo.toml --target-dir artifacts/package-target
 python3 test/check_goals.py artifacts/package-target/debug/aip
 ```

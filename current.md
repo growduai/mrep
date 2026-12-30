@@ -6,9 +6,13 @@
 
 [产品手册](manual/README.md) · [形象训练](manual/portrait.md) · [产品文档](product/README.md) · [设计文档](design/README.md) · [技术文档](docs/README.md) · [开发计划](docs/010-v0.2.0开发计划.md) · [验收](test/README.md)
 
+## 架构治理
+
+当前锁定 AIP 26ec1cd、AIF 4a1d338。时间线领域算法和模型媒体端口拆为独立 Rust 包。任务与目标绑定共用数据库事务，恢复切换支持日志续做。工作流、能力生成器通过接口装配。目标调度按人物互斥，维护操作继续使用独占锁。详见[架构边界](docs/011-架构三原则与内核边界.md)与[恢复操作](manual/kernel.md)。
+
 ## 内核稳定化候选
 
-当前锁定 AIP 5489684、AIF 02b52b5。新增迁移 0037 和 0038，记录插件入口摘要、工作进程游标与轮询计数。参见[内核验收与恢复](manual/kernel.md)和[多人物调度](manual/goals.md#多人物轮转与诊断)。发行通道保留 alpha。
+当时锁定 AIP 5489684、AIF 02b52b5。新增迁移 0037 和 0038，记录插件入口摘要、工作进程游标与轮询计数。参见[内核验收与恢复](manual/kernel.md)和[多人物调度](manual/goals.md#多人物轮转与诊断)。发行通道保留 alpha。
 
 ## 数字人自主工作
 

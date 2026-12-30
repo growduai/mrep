@@ -199,6 +199,7 @@ jobs:
       - name: 契约、升级恢复、多人物并发与签名目录
         run: |
           python repo/aip/tests/contract_guard.py
+          cargo test --locked --workspace --release --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target --lib
           python repo/aip/tests/registry_acceptance.py artifacts/package-target/release/aip
           AIP_STRESS_ROUNDS=8 cargo test --locked --release --manifest-path repo/aip/Cargo.toml --target-dir artifacts/package-target --test platform_stability --test stable_contract
       - name: 造测试音轨

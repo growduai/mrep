@@ -79,7 +79,8 @@ def insert_toplevel(manifest: str, extra: str, drop=("sha256", "target_platform"
 def write_capability_manifest(ext, manifest, entry, host):
     """写出打包用的能力清单：入口摘要与目标平台留在顶层，宿主才校验得到。"""
     text = insert_toplevel(manifest, f'sha256 = "{digest(entry)}"\ntarget_platform = "{host}"')
-    (ext / "capability.toml").write_text(text, encoding="utf-8")
+    # 按字节写，行尾固定 LF：清单随包发布，Windows 上带 CRLF 会与 Unix 包不一致。
+    (ext / "capability.toml").write_bytes(text.encode("utf-8"))
 
 
 def package_members(edition, host):
@@ -265,14 +266,17 @@ def package(edition, refs, host):
         if DEV:
             # 本地开发包：允许脏工作树，清单标记 dev，正式清单校验会拒绝。
             meta["dev"] = True
-        (root / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")
+        # 同样按字节写：清单要跨平台一致，Windows 上的 CRLF 会让同一份清单字节不同。
+        (root / "manifest.json").write_bytes((json.dumps(meta, indent=2) + "\n").encode("utf-8"))
         archive = Path(tmp) / f"{name}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(root, arcname=name)
         verify(archive, name, edition)
         checksum = f"{digest(archive)}  {archive.name}\n"
         archive.replace(OUT / archive.name)
-        (OUT / (archive.name + ".sha256")).write_text(checksum)
+        # 用二进制写：Windows 上 write_text 会把 \n 翻成 \r\\n，
+        # 校验文件于是带 CRLF，用户在 Linux 上跑 sha256sum -c 会因文件名多出 \r 而失败。
+        (OUT / (archive.name + ".sha256")).write_bytes(checksum.encode("utf-8"))
         print(checksum.strip())
 
 

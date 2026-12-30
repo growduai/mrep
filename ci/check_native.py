@@ -10,7 +10,9 @@ from ci.native_package import ROOT, HOST, WINDOWS, VERSION, digest, package_memb
 
 def check(path):
     checksum = digest(path)
-    if path.with_name(path.name + ".sha256").read_text() != f"{checksum}  {path.name}\n":
+    # 比字节而不是比文本：文本模式会把 CRLF 归一化成 LF，
+    # 于是 Windows 上写出的校验文件即使带 \r 也照样通过——用户拿它跑 sha256sum -c 却在 Unix 上失败。
+    if path.with_name(path.name + ".sha256").read_bytes() != f"{checksum}  {path.name}\n".encode("utf-8"):
         raise ValueError("archive checksum")
     all_pins = json.loads((ROOT / "package/native.json").read_text())
     # Python 组件按目录整体放行（目录条目与源码文件），文件摘要仍逐个写入清单核对。

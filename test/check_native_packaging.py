@@ -18,7 +18,9 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 from pathlib import Path
@@ -164,14 +166,66 @@ def check_roundtrip():
                  for p in sorted(root.rglob("*")) if p.is_file()}
         meta = dict(version=VERSION, channel="alpha", edition="core", host="macos-aarch64",
                     components={"aip": pins["aip"], "aif": pins["aif"]}, files=files)
-        (root / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        (root / "manifest.json").write_bytes((json.dumps(meta, indent=2) + "\n").encode("utf-8"))
         archive = Path(tmp) / f"{name}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(root, arcname=name)
-        (archive.parent / (archive.name + ".sha256")).write_text(
-            f"{digest(archive)}  {archive.name}\n", encoding="utf-8")
+        (archive.parent / (archive.name + ".sha256")).write_bytes(
+            f"{digest(archive)}  {archive.name}\n".encode("utf-8"))
         check(archive)
     print("PASS: 打包器摆出的 macOS 核心包，校验器认")
+
+
+def check_line_endings():
+    """校验文件与清单必须用 LF 行尾。
+
+    **为什么**：Windows 上 Python 的 write_text 会把 \\n 翻成 \\r\\n，
+    校验文件于是带 CR。用户拿它跑 `sha256sum -c` 会因文件名多出 \\r 而失败——
+    「校验失败」和「包坏了」长得一样，交付方背锅。校验器先前读的是文本，
+    CRLF 被归一化掉，CI 一路放行。
+    """
+    from ci.check_native import check
+    from ci.native_package import VERSION
+
+    name = f"aip-core-{VERSION}-linux-x86_64"
+    sources = {
+        "bin/aip": ROOT / "repo/aip/target/release/aip",
+        "README.md": ROOT / "package/native-guide.md",
+        "studio.md": ROOT / "repo/aip/docs/studio.md",
+        "portrait.md": ROOT / "repo/aip/docs/portrait.md",
+    }
+    if not all(path.is_file() for path in sources.values()):
+        print("[skip] 行尾检查：缺少已编译的二进制或文档")
+        return
+    pins = json.loads((ROOT / "package/native.json").read_text())
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / name
+        for rel, source in sources.items():
+            target = root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        files = {str(p.relative_to(root)).replace(os.sep, "/"): digest(p)
+                 for p in sorted(root.rglob("*")) if p.is_file()}
+        meta = dict(version=VERSION, channel="alpha", edition="core", host="linux-x86_64",
+                    components={"aip": pins["aip"]}, files=files)
+        (root / "manifest.json").write_bytes((json.dumps(meta, indent=2) + "\n").encode("utf-8"))
+        archive = Path(tmp) / f"{name}.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            tar.add(root, arcname=name)
+        sidecar = archive.parent / (archive.name + ".sha256")
+        sidecar.write_bytes(f"{digest(archive)}  {archive.name}\n".encode("utf-8"))
+        check(archive)
+
+        if b"\r" in sidecar.read_bytes():
+            raise AssertionError("校验文件带 CR 行尾")
+        if b"\r" in (root / "manifest.json").read_bytes():
+            raise AssertionError("归档内的清单带 CR 行尾")
+        # sha256sum -c 直接读校验文件：文件名多一个 \r 就报「没有那个文件」。
+        result = subprocess.run(["sha256sum", "-c", sidecar.name], cwd=archive.parent,
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            raise AssertionError(f"sha256sum -c 失败：{result.stdout}{result.stderr}")
+    print("PASS: 校验文件与清单都是 LF，sha256sum -c 直接可用")
 
 
 if __name__ == "__main__":
@@ -180,4 +234,5 @@ if __name__ == "__main__":
     check_members()
     check_pins()
     check_roundtrip()
+    check_line_endings()
     print("原生出包守卫通过")

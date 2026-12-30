@@ -183,7 +183,8 @@ jobs:
         run: |
           set -euo pipefail
           cd artifacts/verified
-          cat */*.tar.gz.sha256 | sort -k2 > SHA256SUMS
+          # 去掉 CR：校验文件必须用 LF 行尾，否则用户在 Unix 上跑 sha256sum -c 会因文件名多出 \r 而失败。
+          cat */*.tar.gz.sha256 | tr -d '\r' | sort -k2 > SHA256SUMS
           # 归档数跟着平台走：Windows 腿通过就六个，只有 Unix 就是四个。
           count=$(ls */*.tar.gz | wc -l)
           test "$count" -ge 4

@@ -1,5 +1,5 @@
 id = "experiment"
-version = "0.3.0"
+version = "0.4.0"
 protocol = 1
 entry = "render.py"
 operations = ["experiment.narrated"]
@@ -15,3 +15,5 @@ external = "none"
 input_kinds = ["document","logo","intro","outro","*voice"]
 review = true
 narrated_source = "interactive_source"
+
+narration_layout = { items = "/shots", text = "/text", document = "scene.json" }

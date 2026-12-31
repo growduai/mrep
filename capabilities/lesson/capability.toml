@@ -1,0 +1,17 @@
+id = "lesson"
+version = "0.2.0"
+protocol = 1
+entry = "render.py"
+operations = ["lesson.render"]
+permissions = ["input.read", "output.write"]
+
+[meta]
+name = "本地图文与讲解视频"
+summary = "根据已审 Markdown 与配套分镜制作阅读稿、字幕、配音和视频。"
+
+[operation_specs."lesson.render"]
+title = "母稿制作"
+description = "本地合成图文与视频，成品等待人工审核。"
+input_kinds = ["document","portrait","logo","intro","outro","video","voice","other","other"]
+external = "none"
+review = true

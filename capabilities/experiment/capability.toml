@@ -1,0 +1,16 @@
+id = "experiment"
+version = "0.2.0"
+protocol = 1
+entry = "render.py"
+operations = ["experiment.narrated"]
+permissions = ["input.read","output.write"]
+
+[meta]
+name = "互动实验讲解样片"
+summary = "使用 AIP 提供的人物分段配音，按 AIE 写时复制模型生成带字幕的实验样片。"
+
+[operation_specs."experiment.narrated"]
+title = "实验讲解样片"
+external = "none"
+input_kinds = ["document","logo","intro","outro","*voice"]
+review = true

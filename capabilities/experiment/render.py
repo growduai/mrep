@@ -31,7 +31,7 @@ def frame(shot, previous, progress, number, fraction, logo, brand):
     text(128, 58, brand[:18] + '   /   系统实验室', 24, MINT)
     text(1214, 58, '人物配音   ·   样片', 21, MUTED, 'rm')
     text(62, 137, shot['title'], 44)
-    text(1216, 137, f'{number:02d}   /   09', 24, MINT, 'rm')
+    text(1216, 137, f'{number:02d}   /   {shot["count"]:02d}', 24, MINT, 'rm')
     d.rounded_rectangle((60, 198, 865, 565), 24, '#152b42')
     text(98, 248, '共享地址空间' if shot['inputs']['shared'] else '私有映射   /   写时复制', 27)
     text(824, 248, '橙色表示写入', 20, GOLD, 'rm')
@@ -87,7 +87,7 @@ def render(req,tmp):
     paths=[Path('in')/n for n in ('scene.json','identity-logo','identity-intro','identity-outro')]
     speech=req['options']['speech']
     lines=speech['lines']
-    if len(lines)!=9 or not speech['voice_id']:
+    if not 1<=len(lines)<=20 or not speech['voice_id']:
         raise ValueError('人物配音与演示步骤不一致')
     voices=[Path('in')/f'voice-{i}.mp3' for i in range(len(lines))]
     paths.extend(voices)
@@ -98,6 +98,8 @@ def render(req,tmp):
             raise ValueError('实验或品牌素材已改变')
     source,icon,intro,outro=paths[:4]
     shots=json.loads(subprocess.check_output(['node',Path(__file__).with_name('plan.mjs'),source]))
+    if [s['text'] for s in shots]!=lines:
+        raise ValueError('配音稿与分镜不一致')
     logo=Image.open(icon).convert('RGBA')
     logo.thumbnail((56,56))
     out=Path('out')
@@ -106,7 +108,7 @@ def render(req,tmp):
     total=0
     audio=bytearray()
     for i,shot in enumerate(shots):
-        shot['text']=lines[i]
+        shot['count']=len(shots)
         voice=voices[i]
         pcm=subprocess.check_output(['ffmpeg','-v','error','-i',voice,'-ar','48000','-ac','1','-f','s16le','-'])
         if len(pcm)<4800:

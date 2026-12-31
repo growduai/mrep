@@ -1,5 +1,5 @@
 id = "experiment"
-version = "0.2.0"
+version = "0.3.0"
 protocol = 1
 entry = "render.py"
 operations = ["experiment.narrated"]
@@ -14,3 +14,4 @@ title = "实验讲解样片"
 external = "none"
 input_kinds = ["document","logo","intro","outro","*voice"]
 review = true
+narrated_source = "interactive_source"

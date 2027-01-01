@@ -4,6 +4,7 @@
 |---|---|
 | 理解人物、工作区、任务和扩展的关系 | [AIP 框架与任务交互](framework.md) |
 | 开发或评审 AID、AIV、AIU 接入 | [能力接入与交互规范](capabilities.md) |
+| 设计互动教学作品与离线导出 | [AIE 设计](../repo/aie/docs/design.md) · [AIP 安装与制作流程](../repo/aie/docs/aip.md)（需检出 aie） |
 | 演练图文、视频、审核与发布超时恢复 | [浏览器离线演示](flow.html) |
 
 ## [AIP 数字人工作台原型](aip.html)

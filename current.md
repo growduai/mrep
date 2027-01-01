@@ -1,5 +1,7 @@
 # AIP 工作台
 
+[AIE 互动作品引擎](repo/aie/README.md)已接入 AIP Capability v1，可独立安装，尚未随标准包分发。[接入说明](repo/aie/docs/aip.md)涵盖作品 JSON 校验、预览、人工审核和离线导出。AIP 负责人物归属、授权、任务历史和审批。
+
 [Apple Silicon 独立安装版](repo/aip/docs/standalone.md)随包提供 Python 与音视频依赖，解压后运行 install.command。需先检出 repo/aip。
 
 开发版支持[统一制作入口与模型配置](manual/workshop.md)。用 `aip presentation studio Teacher models` 查看当前分支的模型，open 打开已保存版本，make 制作素材，collect 回写候选。

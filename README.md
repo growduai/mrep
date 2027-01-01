@@ -1,6 +1,6 @@
 # AIP 数字人工作台
 
-[工作台功能说明](product/aif.md) · [AIF 首次使用](manual/aif.md)
+[用户手册](manual/README.md) · [首次使用](manual/aif.md) · [从对话到成片](manual/creation.md) · [工作台功能说明](product/aif.md)
 
 从[产品手册](manual/README.md)开始，按[人物形象训练实操](manual/portrait.md)制作主图，或查看[数字人制作与迭代](manual/003-数字人制作与迭代.md)完成声音、品牌和视频交付。
 
